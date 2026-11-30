@@ -88,12 +88,24 @@ render_markdown() {
     done
 }
 render_html() {
-    local i key value=0 category_label
+    local i key value=0 category_label status amount disabled
+    local -A totals=()
+    for status in "${R_status[@]}"; do totals[$status]=$(( ${totals[$status]:-0} + 1 )); done
     cat <<'HTML'
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'none'">
 <title>SentryBash audit</title><style>
 body{font:16px/1.6 system-ui,sans-serif;max-width:1050px;margin:40px auto;padding:0 24px;color:#182b36;background:#f4f7f8}h1,h2{line-height:1.2}.summary,article{background:white;padding:24px;margin:18px 0;border:1px solid #ccd9df;border-radius:8px}.status{font-weight:700}.FAIL{border-left:6px solid #ae2525}.PASS{border-left:6px solid #167057}.UNKNOWN,.WAIVED{border-left:6px solid #996200}dt{font-weight:700}dd{margin:0 0 12px;overflow-wrap:anywhere}svg{max-width:100%;height:auto}footer{margin:30px 0;color:#425b68}@media print{body{background:white;margin:0}article{break-inside:avoid}}
+fieldset{border:0;padding:0;margin:1.5rem 0;min-width:0}legend{font-weight:700}
+label{display:inline-flex;min-height:44px;align-items:center;gap:.4rem;margin-right:1rem;cursor:pointer}
+label:focus-within{outline:2px solid #21557b;outline-offset:2px}
+@media screen {
+main:has(#show-FAIL:checked) article:not(.FAIL),
+main:has(#show-UNKNOWN:checked) article:not(.UNKNOWN),
+main:has(#show-WAIVED:checked) article:not(.WAIVED),
+main:has(#show-PASS:checked) article:not(.PASS){display:none}
+}
+@media print{fieldset{display:none}}
 </style><header><h1>SentryBash audit evidence</h1></header><main><section class="summary" aria-label="Audit summary">
 HTML
     printf '<h2>Score %s / 100 · Grade %s</h2><p>Profile: %s · Checks: %d · Unknown: %d · Waived: %d</p>\n' "$score" "$grade" "$profile" "$count" "$unknowns" "$waived"
@@ -105,7 +117,14 @@ HTML
         printf '<p>'; xml_string "$key"; printf ': '; xml_string "$category_label"; printf '</p>' 
         printf '<svg viewBox="0 0 100 3" role="img" aria-label="'; xml_string "$key score $category_label"; printf '"><rect width="100" height="3" fill="#d9e3e7"/><rect width="%d" height="3" fill="#167057"/></svg>' "$value"
     done
-    printf '</section>'
+    printf '</section><fieldset><legend>Show findings</legend><label><input type="radio" name="status" checked>All (%d)</label>' "$count"
+    for status in FAIL UNKNOWN WAIVED PASS; do
+        amount=${totals[$status]:-0}
+        disabled=''
+        (( amount > 0 )) || disabled=' disabled'
+        printf '<label><input type="radio" name="status" id="show-%s"%s>%s (%d)</label>' "$status" "$disabled" "$status" "$amount"
+    done
+    printf '</fieldset>'
     for ((i=0;i<count;i++)); do
         printf '<article class="%s"><h2>' "${R_status[i]}"; xml_string "${R_id[i]} — ${R_title[i]}"; printf '</h2><p class="status">'
         xml_string "${R_status[i]} · ${R_severity[i]} · ${R_category[i]}"; printf '</p><dl>'

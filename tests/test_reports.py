@@ -43,6 +43,10 @@ audit() {{ {status} '<observed & text>'; }}
         def __init__(self): super().__init__(); self.tags=[]
         def handle_starttag(self,tag,attrs): self.tags.append(tag)
     parser=Tags();parser.feed(r.stdout)
+    assert '<legend>Show findings</legend>' in r.stdout
+    for status in ('PASS','FAIL','UNKNOWN'):
+        assert f'id="show-{status}">{status} (1)' in r.stdout
+    assert 'id="show-WAIVED" disabled>WAIVED (0)' in r.stdout
     assert 'script' not in parser.tags and 'img' not in parser.tags
     out=pathlib.Path(temp)/'report with spaces.html'
     assert run(root,'audit','--html',str(out)).returncode==2

@@ -27,7 +27,7 @@ From the source checkout, run `bash examples/maintenance.sh` to try the entire b
 
 - 143 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time, patching, containers and credentials. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
 - Server/lab severity weights, per-category scores, grades and CI thresholds.
-- Terminal, JSON, JUnit XML, Markdown and self-contained HTML reports.
+- Terminal, JSON, JUnit XML, Markdown and self-contained HTML reports. The HTML report filters findings by status offline and prints the complete audit.
 - Explain, expiring waivers and explicit opt-in audit history.
 - A file transaction engine with backups, before/after fingerprints, atomic replacement, interruption rollback, history and conflict-aware undo.
 - One automatic fix: an ASLR sysctl drop-in. It writes persistent configuration and **does not change the running kernel**.
