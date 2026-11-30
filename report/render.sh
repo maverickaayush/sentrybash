@@ -25,15 +25,17 @@ render_json() {
     printf '}}\n'
 }
 render_brief() {
-    local i level failures=0 passes=0
+    local i level failures=0 passes=0 noun=checks score_text="$score / 100"
+    (( count != 1 )) || noun=check
+    [[ $score != null ]] || score_text=unavailable
     for ((i=0;i<count;i++)); do
         case ${R_status[i]} in
             FAIL) failures=$((failures+1)) ;;
             PASS) passes=$((passes+1)) ;;
         esac
     done
-    printf 'Audit summary | profile %s | score %s / 100\n' "$profile" "$score"
-    printf '%d passed, %d failed, %d unknown, %d waived (%d checks)\n' "$passes" "$failures" "$unknowns" "$waived" "$count"
+    printf 'Audit summary | profile %s | score %s\n' "$profile" "$score_text"
+    printf '%d passed, %d failed, %d unknown, %d waived (%d %s)\n' "$passes" "$failures" "$unknowns" "$waived" "$count" "$noun"
     for level in high medium low; do
         for ((i=0;i<count;i++)); do
             [[ ${R_status[i]} == FAIL && ${R_severity[i]} == "$level" ]] || continue

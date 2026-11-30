@@ -14,6 +14,7 @@ cd /home/aayush-yadav/sentrybash
 ./sentrybash.sh audit
 ./sentrybash.sh audit --json
 ./sentrybash.sh audit --category kernel --fail-under 80
+./sentrybash.sh audit --only SB-KERN-003,SB-ACCT-001 --brief
 ./sentrybash.sh audit --html ./audit.html
 ./sentrybash.sh explain SB-SSH-004
 ```

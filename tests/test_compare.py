@@ -89,3 +89,21 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (state / 'audit.last').read_bytes() == previous
     assert len(list((state / 'audits').iterdir())) == 1
 print('PASS: interrupted recording preserves the previous visible audit and latest pointer')
+
+with tempfile.TemporaryDirectory() as tmp:
+    base = pathlib.Path(tmp)
+    state = base / 'state'
+    def select(ids):
+        return run('audit', '--only', ids, '--root', base, '--state-dir', state, '--record', '--brief')
+    first = 'SB-KERN-003'
+    second = 'SB-ACCT-001'
+    assert '2 checks' in select(first + ',' + second).stdout
+    before = (state / 'audit.last').read_text().strip()
+    assert '2 checks' in select(second + ',' + first + ',' + first).stdout
+    assert run('compare', before, 'latest', '--state-dir', state).returncode == 0
+    assert '(1 check)' in select(first).stdout
+    assert run('compare', before, 'latest', '--state-dir', state).returncode == 2
+    previous = (state / 'audit.last').read_bytes()
+    assert 'Unknown check ID' in select(first + ',SB-FOO-999').stderr
+    assert (state / 'audit.last').read_bytes() == previous
+print('PASS: targeted audits, order-independent scopes and unknown ID rejection')

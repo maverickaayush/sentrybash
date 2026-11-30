@@ -2,7 +2,7 @@
 usage() {
     cat <<'HELP'
 SentryBash — local-first Linux security copilot (development)
-  audit [--profile server|lab] [--category CATEGORY] [--root DIRECTORY]
+  audit [--profile server|lab] [--category CATEGORY|--only ID,ID] [--root DIRECTORY]
         [--brief|--json|--junit|--markdown|--html FILE] [--fail-under 0..100]
         [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
   waive CHECK-ID --reason TEXT --until YYYY-MM-DD [--config-dir DIRECTORY]
@@ -29,7 +29,8 @@ HELP
 main() {
     local command=${1:---help}
     (( $# == 0 )) || shift
-    local record=no audits=no
+    local record=no audits=no selected=''
+    local -A requested=()
     local profile=server category_filter='' format=text threshold='' output=-
     local count total passed unknowns waived score grade W_high W_medium W_low
     local key file id title category severity expected why remediation breaks reference risk fix_kind fix_path fix_content
@@ -119,11 +120,18 @@ main() {
     local format_set=0
     while (( $# )); do
         case $1 in
-            --profile|--category|--fail-under|--root|--html|--config-dir|--state-dir)
+            --profile|--category|--only|--fail-under|--root|--html|--config-dir|--state-dir)
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
                 case $1 in
                     --state-dir) SB_STATE=$2 ;;
                     --config-dir) SB_CONFIG=$2 ;;
+                    --only)
+                        [[ -z $selected ]] || die 'Use --only once'
+                        selected=$2
+                        [[ $selected =~ ^SB-[A-Z]+-[0-9]{3}(,SB-[A-Z]+-[0-9]{3})*$ ]] || die 'Use comma-separated check IDs for --only'
+                        local -a items
+                        IFS=, read -ra items <<< "$selected"
+                        for id in "${items[@]}"; do requested[$id]=1; done ;;
                     --profile) profile=$2 ;; --category) category_filter=$2 ;; --fail-under) threshold=$2 ;;
                     --root) [[ -d $2 ]] || die 'Root directory does not exist'; SB_ROOT=$(realpath -e -- "$2") ;;
                     --html) (( format_set == 0 )) || die 'Select one output format'; format=html; output=$2; format_set=1 ;;
@@ -141,6 +149,7 @@ main() {
     [[ -z $threshold || $threshold =~ ^(0|[1-9][0-9]?|100)$ ]] || die 'Threshold must be an integer from 0 to 100'
     if [[ $format == html && $output != - && $output == -* ]]; then die 'HTML output path cannot begin with a dash; use ./path'; fi
     if [[ -e $SB_CONFIG || -L $SB_CONFIG ]]; then private_directory "$SB_CONFIG"; fi
+    [[ -z $category_filter || -z $selected ]] || die 'Select either a category or specific check IDs'
     run_audit
     write_report "$output"
     if [[ $record == yes ]]; then record_audit; fi

@@ -20,6 +20,10 @@ run_audit() {
     while IFS= read -r file; do
         load_check "$file"
         [[ -z $category_filter || $category == "$category_filter" ]] || continue
+        if [[ -n $selected ]]; then
+            [[ -v requested[$id] ]] || continue
+            unset 'requested[$id]'
+        fi
         status=UNKNOWN; observed='check returned no evidence'
         audit
         [[ $status == PASS || $status == FAIL || $status == UNKNOWN ]] || die "Invalid result: $id"
@@ -39,6 +43,7 @@ run_audit() {
         done
         count=$((count+1))
     done < <(check_files)
+    if (( ${#requested[@]} )); then die "Unknown check ID(s): ${!requested[*]}"; fi
     (( count > 0 )) || die 'No checks selected'
     if (( total > 0 )); then
         score=$((100*passed/total))

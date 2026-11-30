@@ -101,3 +101,7 @@ with a SHA-256 manifest. Use --audit ID to select another recording or
 Run verify-evidence DIRECTORY to validate the exported checksums. Supply
 --allowed-signers FILE and --identity NAME together to require a trusted
 OpenSSH signature as well.
+.PP
+For a change affecting specific controls, audit --only ID,ID runs exactly
+those catalogue checks. Reordering or repeating the same IDs preserves
+comparison compatibility. Unknown IDs cause a usage error.

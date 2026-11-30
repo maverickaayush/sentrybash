@@ -3,7 +3,7 @@ record_audit() (
     private_directory "$SB_STATE" yes
     lock_store "$SB_STATE"
     private_directory "$SB_STATE/audits" yes
-    local dir encoded timestamp audit_id
+    local dir encoded timestamp audit_id scope=${category_filter:-all}
     dir=$(mktemp -d -- "$SB_STATE/audits/.pending-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX") || die 'Cannot prepare audit history'
     trap 'rm -rf -- "$dir"' EXIT
     audit_id=audit-${dir##*/.pending-}
@@ -14,7 +14,11 @@ record_audit() (
     for ((i=0;i<count;i++)); do
         printf '%s\t%s\n' "${R_id[i]}" "${R_status[i]}"
     done > "$dir/status.tsv"
-    atomic_text "$dir/scope" "$VERSION"$'\t'"$encoded"$'\t'"$profile"$'\t'"${category_filter:-all}"
+    if [[ -n $selected ]]; then
+        # The catalogue traversal provides a stable order independent of CLI input.
+        scope=$(IFS=,; printf '%s' "${R_id[*]}")
+    fi
+    atomic_text "$dir/scope" "$VERSION"$'\t'"$encoded"$'\t'"$profile"$'\t'"$scope"
     atomic_text "$dir/summary" "$timestamp"$'\t'"$encoded"$'\t'"$profile"$'\t'"$score"$'\t'"$unknowns"$'\t'"$waived"
     sync -- "$dir/status.tsv" "$dir/report.json" "$dir/report.html" "$dir" || die 'Cannot persist audit evidence'
     mv -T -- "$dir" "$SB_STATE/audits/$audit_id" || die 'Cannot publish audit recording'
@@ -90,7 +94,7 @@ compare_command() {
         private_file "$dir/scope"; private_file "$dir/status.tsv"
     done
     local before=$SB_STATE/audits/$first after=$SB_STATE/audits/$second
-    cmp -s -- "$before/scope" "$after/scope" || die 'Select audits with matching root, version, profile and category'
+    cmp -s -- "$before/scope" "$after/scope" || die 'Select audits with matching root, version, profile and check selection'
     printf 'Changes from %s to %s\n' "$first" "$second"
     awk -F '\t' -v gate="$gate" '
         NF != 2 || $1 !~ /^SB-[A-Z]+-[0-9][0-9][0-9]$/ || $2 !~ /^(PASS|FAIL|UNKNOWN|WAIVED)$/ {invalid=1; next}
