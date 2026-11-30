@@ -1,0 +1,90 @@
+.TH SENTRYBASH 1 "November 2026" "SentryBash" "User Commands"
+.SH NAME
+sentrybash \- local Linux security audit and reversible file configuration
+.SH SYNOPSIS
+.B sentrybash audit
+[\fB\-\-profile\fR server|lab] [\fB\-\-category\fR CATEGORY]
+[\fB\-\-json\fR|\fB\-\-junit\fR|\fB\-\-markdown\fR|\fB\-\-html\fR FILE]
+[\fB\-\-root\fR DIRECTORY] [\fB\-\-fail-under\fR SCORE]
+.SH DESCRIPTION
+Audits local settings without modifying them. Missing evidence is UNKNOWN,
+not PASS. Offline roots support file-based probes only. No telemetry or
+network requests are performed by audits. The development release does not
+certify compliance or provide complete security assurance.
+.SH COMMANDS
+.TP
+.B audit
+Run security checks. HTML files are written only when explicitly requested.
+.TP
+.B explain CHECK-ID
+Show expectations, rationale, manual remediation and known risks.
+.TP
+.B waive CHECK-ID --reason TEXT --until YYYY-MM-DD
+Exclude a non-passing check until the end of the specified UTC date.
+Use --config-dir DIRECTORY for a private alternative store.
+.TP
+.B harden --dry-run
+Show proposed file diffs without changing settings or transaction state.
+.TP
+.B harden --yes
+Apply safe file changes. The initial ASLR drop-in is persistent configuration
+only; it does not change the running kernel. Live writes require root.
+.TP
+.B undo TXN-ID | --last
+Restore original files, ownership and modes, refusing conflicting outside
+edits. Use --state-dir DIRECTORY for an alternative private store.
+.TP
+.B history
+List local file transactions and their state.
+.TP
+.B doctor
+Check runtime utility availability.
+.SH EXIT STATUS
+Audit returns 0 when complete and any threshold is met, 1 when the score is
+below the threshold, and 2 for usage errors or unavailable evidence.
+Waived results are excluded from scoring. Unknown results earn no points.
+Mutation commands return 0 for completion and 2 for errors or conflicts.
+.SH SAFETY
+SSH and firewall automatic changes are unavailable pending lockout-safe VM
+validation. Keep independent backups. State and configuration stores must be
+private and must not contain symlinks. Undo will not overwrite outside edits.
+.SH MONITORING AND EVIDENCE
+.TP
+.B baseline create | show
+Record or display a bounded critical-file inventory. Replacing a baseline
+requires --replace. --root and --state-dir support isolated filesystem tests.
+.TP
+.B drift
+Compare current file hashes/metadata with the selected baseline. Returns 1
+when drift is detected and 2 when evidence is unavailable.
+.TP
+.B watch once | test-alert
+Run one drift and disk/inode pass, or explicitly send a configured test alert.
+Alerts are disabled unless a private alerts.conf enables them. Optional curl
+or a compatible mail command is required only for delivery.
+.TP
+.B events append TEXT | verify | show
+Append a local event or verify/display the anchored hash chain. An attacker
+controlling both the log and local anchor can forge it.
+.TP
+.B audit --record --state-dir DIRECTORY
+Explicitly retain JSON/HTML evidence. Ordinary audits never record history.
+.TP
+.B history --audits
+List explicitly recorded audits instead of file transactions.
+.TP
+.B report --json | --html FILE
+Export the latest explicitly recorded audit.
+.SH LIMITATIONS
+Several catalogue entries require human review and report UNKNOWN. A full
+audit commonly returns 2 until those controls are verified or waived.
+The file journal flushes critical files/directories but real power-cut recovery is unvalidated.
+It supports one write per target per transaction and does not prove complete
+ACL/xattr restoration. Keep independent backups. The packaged monitoring
+units are disabled and have not yet passed booted systemd VM integration.
+.SH FILES
+/etc/sentrybash/alerts.conf
+.br
+/etc/sentrybash/waivers/
+.br
+/var/lib/sentrybash/

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the SentryBash bounded file monitor every five minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30s
+Unit=sentrybash-watch.service
+
+[Install]
+WantedBy=timers.target

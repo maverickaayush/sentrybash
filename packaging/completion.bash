@@ -1,0 +1,24 @@
+# shellcheck shell=bash
+_sentrybash_complete() {
+    local current=${COMP_WORDS[COMP_CWORD]}
+    local words=''
+    if (( COMP_CWORD == 1 )); then
+        words='audit explain waive harden undo history baseline drift watch events report doctor help --version'
+    else
+        case ${COMP_WORDS[1]} in
+            audit) words='--profile --category --root --json --junit --markdown --html --fail-under --config-dir --record --state-dir' ;;
+            harden) words='--dry-run --yes --only --root --profile --state-dir' ;;
+            waive) words='list --reason --until --remove --config-dir' ;;
+            baseline) words='create show --replace --root --state-dir' ;;
+            drift) words='--root --state-dir' ;;
+            watch) words='once test-alert --root --state-dir --config-dir' ;;
+            events) words='append verify show --state-dir' ;;
+            report) words='--json --html --state-dir' ;;
+            doctor) words='--expected-sha256' ;;
+            undo) words='--last --state-dir' ;;
+            history) words='--audits --state-dir' ;;
+        esac
+    fi
+    mapfile -t COMPREPLY < <(compgen -W "$words" -- "$current")
+}
+complete -F _sentrybash_complete sentrybash

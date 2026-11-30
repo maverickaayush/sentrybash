@@ -1,0 +1,39 @@
+name: verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - run: shellcheck sentrybash.sh lib/*.sh report/*.sh monitor/*.sh checks.d/*/*.sh packaging/*.sh packaging/*.bash tests/run.sh
+  distributions:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - base: debian:12-slim
+            tag: debian12
+          - base: debian:13-slim
+            tag: debian13
+          - base: ubuntu:22.04
+            tag: ubuntu22
+          - base: ubuntu:24.04
+            tag: ubuntu24
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build test environment
+        run: docker build --build-arg BASE=${{ matrix.base }} -t sentrybash-test:${{ matrix.tag }} -f tests/Dockerfile .
+      - name: Test isolated source
+        run: docker run --rm --network none --read-only --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 --cap-drop ALL --security-opt no-new-privileges -v "$PWD:/src:ro" sentrybash-test:${{ matrix.tag }}
+      - name: Build package
+        run: bash packaging/build-deb.sh
+      - name: Test package installation
+        run: docker run --rm --network none -v "$PWD/dist:/artifacts:ro" sentrybash-test:${{ matrix.tag }} bash -c 'dpkg -i /artifacts/sentrybash_*_all.deb && sentrybash --version && sentrybash doctor && dpkg -r sentrybash'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentrybash-${{ matrix.tag }}
+          path: dist/

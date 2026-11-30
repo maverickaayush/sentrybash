@@ -1,0 +1,38 @@
+Selecting previously unselected package sentrybash.
+(Reading database ... 7910 files and directories currently installed.)
+Preparing to unpack .../sentrybash_0.2.0_all.deb ...
+Unpacking sentrybash (0.2.0) ...
+Setting up sentrybash (0.2.0) ...
+SentryBash 0.2.0
+Bash 5.1.16(1)-release; source: /usr/bin
+OK stat
+OK awk
+OK tr
+OK cat
+OK realpath
+OK grep
+OK find
+OK sort
+OK head
+OK date
+OK mktemp
+OK mv
+OK sha256sum
+OK base64
+OK flock
+OK diff
+OK cp
+OK chmod
+OK timeout
+OK df
+OK sync
+OPTIONAL missing: sshd (related evidence may be UNKNOWN)
+OPTIONAL missing: nft (related evidence may be UNKNOWN)
+OPTIONAL missing: systemctl (related evidence may be UNKNOWN)
+OPTIONAL missing: timedatectl (related evidence may be UNKNOWN)
+OPTIONAL missing: journalctl (related evidence may be UNKNOWN)
+Checksum validates only the supplied entry point; signed releases and lockout-safe remediation are not yet available.
+{"version":"0.2.0","profile":"server","root":"/","score":100,"grade":"A","unknown_count":0,"waived_count":0,"checks":[{"id":"SB-PERM-001","title":"passwd has restricted permissions","category":"permissions","severity":"medium","status":"PASS","observed":"uid=0 mode=644","expected":"root-owned, no permissions beyond 644","reference":"CIS Linux hardening guidance; exact benchmark mapping not verified","remediation":"Review owner/group then set root ownership and mode 644 on /etc/passwd.","risk":"manual"},{"id":"SB-PERM-002","title":"shadow has restricted permissions","category":"permissions","severity":"high","status":"PASS","observed":"uid=0 mode=640 gid=42 (shadow)","expected":"root-owned, group root or shadow, no permissions beyond 640","reference":"CIS Linux hardening guidance; exact benchmark mapping not verified","remediation":"Review owner/group then set root ownership and mode 640 on /etc/shadow.","risk":"manual"},{"id":"SB-PERM-003","title":"group has restricted permissions","category":"permissions","severity":"medium","status":"PASS","observed":"uid=0 mode=644","expected":"root-owned, no permissions beyond 644","reference":"CIS Linux hardening guidance; exact benchmark mapping not verified","remediation":"Review owner/group then set root ownership and mode 644 on /etc/group.","risk":"manual"},{"id":"SB-PERM-004","title":"gshadow has restricted permissions","category":"permissions","severity":"high","status":"PASS","observed":"uid=0 mode=640 gid=42 (shadow)","expected":"root-owned, group root or shadow, no permissions beyond 640","reference":"CIS Linux hardening guidance; exact benchmark mapping not verified","remediation":"Review owner/group then set root ownership and mode 640 on /etc/gshadow.","risk":"manual"}],"categories":{"permissions":{"score":null}}}
+(Reading database ... 7919 files and directories currently installed.)
+Removing sentrybash (0.2.0) ...
+dpkg: warning: while removing sentrybash, directory '/usr/lib/systemd/system' not empty so not removed

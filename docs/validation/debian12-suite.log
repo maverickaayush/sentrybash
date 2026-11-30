@@ -1,0 +1,17 @@
+PASS: syntax, fixtures, JSON escaping, scoring, gates, invalid arguments, file evidence, live read-only audit
+PASS: baseline/drift lifecycle, explicit replacement, added/deleted/hostile paths, root binding, failed collection preserves baseline
+PASS: FIFO evidence does not block, unexpected path types rejected, SSH probes bounded and cached
+PASS: deterministic build, source/artifact parity, standalone deployment/transactions, checksum tamper detection
+PASS: injected backup/staging, target-file and target-directory flush failures preserve or restore originals
+PASS: Unicode/emoji round trips, invalid UTF-8 bytes, XML controls and Markdown link escaping
+PASS: event chain, JSON messages, edits/deletion/reordering/truncation, anchored tail, concurrent appenders
+PASS: opt-in audit history, latest JSON/HTML export, traversal refusal, supplied entry-point checksum
+PASS: SSH/service/firewall/time live probes, account/kernel fixtures, offline isolation, escaped symlinks
+PASS: numeric UID aliases/limits and shadow-file group policy
+PASS: SIGKILL recovery, two-file preflight conflict safety, implicit-exit rollback, duplicate-target refusal
+PASS: JSON/JUnit/HTML/Markdown, report injection escaping, atomic report and symlink refusal
+PASS: disk/inode threshold boundaries and unavailable/malformed resource evidence
+PASS: dry-run, commit/history, created/existing file undo, metadata preservation, conflicts, symlinks, interrupted rollback
+PASS: waiver lifecycle, UTC expiry, scoring, hostile reasons, private modes, symlink and permission refusal
+PASS: offline watch, network disabled by default, fake alert transports, deduplication, severity filtering, token redaction
+PASS: fake email transport, failed HTTPS redaction, transport cleanup and retry eligibility

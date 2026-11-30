@@ -1,0 +1,115 @@
+# shellcheck shell=bash
+usage() {
+    cat <<'HELP'
+SentryBash — local-first Linux security copilot (development)
+  audit [--profile server|lab] [--category CATEGORY] [--root DIRECTORY]
+        [--json|--junit|--markdown|--html FILE] [--fail-under 0..100]
+        [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
+  waive CHECK-ID --reason TEXT --until YYYY-MM-DD [--config-dir DIRECTORY]
+  waive list | CHECK-ID --remove [--config-dir DIRECTORY]
+  explain CHECK-ID
+  harden [--dry-run] [--yes] [--only ID,ID] [--root DIRECTORY] [--state-dir DIRECTORY]
+  undo TXN-ID|--last [--state-dir DIRECTORY]
+  history [--audits] [--state-dir DIRECTORY]
+  report [--json|--html FILE] [--state-dir DIRECTORY]
+  baseline create|show [--replace] [--root DIRECTORY] [--state-dir DIRECTORY]
+  drift [--root DIRECTORY] [--state-dir DIRECTORY]
+  events append TEXT|verify|show [--state-dir DIRECTORY]
+  watch once|test-alert [--root DIRECTORY] [--state-dir DIRECTORY] [--config-dir DIRECTORY]
+  doctor [--expected-sha256 HEX]
+  help | --version
+Audit is read-only except for an explicitly requested report file.
+Offline roots support file-based checks; live probes report UNKNOWN.
+HELP
+}
+main() {
+    local command=${1:---help}
+    (( $# == 0 )) || shift
+    local record=no audits=no
+    local profile=server category_filter='' format=text threshold='' output=-
+    local count total passed unknowns waived score grade W_high W_medium W_low
+    local key file id title category severity expected why remediation breaks reference risk fix_kind fix_path fix_content
+    case $command in
+        --help|-h|help) (( $# == 0 )) || die 'Unexpected arguments'; usage; return ;;
+        --version) (( $# == 0 )) || die 'Unexpected arguments'; printf 'SentryBash %s\n' "$VERSION"; return ;;
+        doctor)
+            local expected_sha='' actual_sha
+            if (( $# > 0 )); then
+                [[ $# == 2 && $1 == --expected-sha256 && $2 =~ ^[a-fA-F0-9]{64}$ ]] || die 'doctor accepts --expected-sha256 HEX'
+                expected_sha=${2,,}
+                # The entry-point path works for source and standalone builds.
+                actual_sha=$(sha256sum < "$SB_ENTRY") || die 'Cannot fingerprint running entry point'
+                [[ ${actual_sha%% *} == "$expected_sha" ]] || die 'Entry-point checksum mismatch'
+                echo 'OK entry-point checksum matches supplied value'
+            fi
+            local tool missing=0
+            printf 'Bash %s; source: %s\n' "$BASH_VERSION" "$BASE_DIR"
+            for tool in stat awk tr cat realpath grep find sort head date mktemp mv sha256sum base64 flock diff cp chmod timeout df sync; do
+                if command -v "$tool" >/dev/null; then printf 'OK %s\n' "$tool"; else printf 'MISSING %s\n' "$tool"; missing=1; fi
+            done
+            for tool in sshd nft systemctl timedatectl journalctl; do
+                if command -v "$tool" >/dev/null; then printf 'OPTIONAL available: %s\n' "$tool"; else printf 'OPTIONAL missing: %s (related evidence may be UNKNOWN)\n' "$tool"; fi
+            done
+            (( missing == 0 )) || return 2
+            echo 'Checksum validates only the supplied entry point; signed releases and lockout-safe remediation are not yet available.'
+            return ;;
+        explain)
+            (( $# == 1 )) || die 'explain requires one check ID'
+            while IFS= read -r file; do
+                load_check "$file"
+                if [[ $id == "$1" ]]; then
+                    printf '%s — %s\nExpected: %s\nWhy: %s\nRemediation: %s\nRisk (%s): %s\nReference: %s\n' "$id" "$title" "$expected" "$why" "$remediation" "$risk" "$breaks" "$reference"
+                    return
+                fi
+            done < <(check_files)
+            die "Unknown check ID: $1" ;;
+        report) report_command "$@"; return ;;
+        events) events_command "$@"; return ;;
+        watch) watch_command "$@"; return ;;
+        baseline|drift) monitor_command "$command" "$@"; return ;;
+        harden) harden_command "$@"; return ;;
+        undo|history)
+            local wanted=--last
+            if [[ $command == undo && $# -gt 0 && $1 != --state-dir ]]; then wanted=$1; shift; fi
+            while (( $# )); do
+                if [[ $command == history && $1 == --audits ]]; then audits=yes; shift; continue; fi
+                [[ $1 == --state-dir && $# -ge 2 && -n $2 ]] || die "Unknown $command option"
+                SB_STATE=$2; shift 2
+            done
+            if [[ $command == undo ]]; then undo_command "$wanted"; elif [[ $audits == yes ]]; then audit_history_command; else history_command; fi
+            return ;;
+        waive) waive_command "$@"; return ;;
+        audit)
+            if (( $# == 1 )) && [[ $1 == --help || $1 == -h ]]; then usage; return; fi ;;
+        *) die "Unknown command: $command (use --help)" ;;
+    esac
+    local format_set=0
+    while (( $# )); do
+        case $1 in
+            --profile|--category|--fail-under|--root|--html|--config-dir|--state-dir)
+                (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
+                case $1 in
+                    --state-dir) SB_STATE=$2 ;;
+                    --config-dir) SB_CONFIG=$2 ;;
+                    --profile) profile=$2 ;; --category) category_filter=$2 ;; --fail-under) threshold=$2 ;;
+                    --root) [[ -d $2 ]] || die 'Root directory does not exist'; SB_ROOT=$(realpath -e -- "$2") ;;
+                    --html) (( format_set == 0 )) || die 'Select one output format'; format=html; output=$2; format_set=1 ;;
+                esac
+                shift 2 ;;
+            --record) record=yes; shift ;;
+            --json|--junit|--markdown)
+                (( format_set == 0 )) || die 'Select one output format'
+                format=${1#--}; format_set=1; shift ;;
+            *) die "Unknown audit option: $1" ;;
+        esac
+    done
+    [[ $profile == server || $profile == lab ]] || die 'Profile must be server or lab'
+    [[ -z $category_filter || $category_filter =~ ^(accounts|cron|firewall|kernel|logs|patching|permissions|services|ssh|time)$ ]] || die 'Unknown category'
+    [[ -z $threshold || $threshold =~ ^(0|[1-9][0-9]?|100)$ ]] || die 'Threshold must be an integer from 0 to 100'
+    if [[ $format == html && $output != - && $output == -* ]]; then die 'HTML output path cannot begin with a dash; use ./path'; fi
+    if [[ -e $SB_CONFIG || -L $SB_CONFIG ]]; then private_directory "$SB_CONFIG"; fi
+    run_audit
+    write_report "$output"
+    if [[ $record == yes ]]; then record_audit; fi
+    audit_exit
+}

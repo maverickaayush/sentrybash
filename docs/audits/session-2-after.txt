@@ -1,0 +1,4 @@
+UNSAFE ANCESTOR: 2  sentrybash: State/config ancestor is writable by other users
+ESCAPED HOME: 2  sentrybash: Home inventory escapes selected root
+sentrybash: Baseline collection failed
+BAD BACKUP: apply= 2 undo= 0 target= original undo_error= 

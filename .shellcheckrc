@@ -1,0 +1,5 @@
+# Modules share caller-local result fields; check metadata and result arrays are
+# consumed through namerefs. These two diagnostics cannot follow that contract.
+disable=SC2034,SC2154
+external-sources=true
+source-path=SCRIPTDIR

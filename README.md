@@ -1,0 +1,96 @@
+# SentryBash
+
+A local-first Linux security copilot written in Bash 5. Development release **0.2.0**.
+
+Audit a host, inspect evidence, track critical-file drift, export reports and apply a limited reversible file fix. There is no account, telemetry, server or runtime Python dependency. Network access is used only by explicitly enabled alert channels.
+
+## Run it
+
+```bash
+cd /home/aayush-yadav/sentrybash
+./sentrybash.sh doctor
+./sentrybash.sh audit
+./sentrybash.sh audit --json
+./sentrybash.sh audit --category kernel --fail-under 80
+./sentrybash.sh audit --html ./audit.html
+./sentrybash.sh explain SB-SSH-004
+```
+
+Use root only when evidence requires it. Missing privileges, unavailable service managers and controls requiring human review are `UNKNOWN`; they never earn passing points. A full audit commonly exits **2** in this development release because some controls still require manual verification. CI can select an automated category or document expiring waivers. A score is evidence about the selected checks, not a comprehensive security rating or certification.
+
+## Implemented
+
+- 40 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time and patching. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
+- Server/lab severity weights, per-category scores, grades and CI thresholds.
+- Terminal, JSON, JUnit XML, Markdown and self-contained HTML reports.
+- Explain, expiring waivers and explicit opt-in audit history.
+- A file transaction engine with backups, before/after fingerprints, atomic replacement, interruption rollback, history and conflict-aware undo.
+- One automatic fix: an ASLR sysctl drop-in. It writes persistent configuration and **does not change the running kernel**.
+- A bounded critical-file baseline, read-only drift inspection and `watch once` with disk/inode thresholds.
+- Anchored hash-chained local events and explicitly configured webhook, Slack, Discord, Telegram or email alerts with deduplication and severity filtering.
+- Deterministic standalone script builder, `.deb`, manual, completion, disabled systemd timer/service templates and four-distribution CI configuration.
+
+SSH/firewall remediation and their 120-second auto-revert guard are **not implemented**. Neither are the full live-state baseline, authentication/CPU/memory collectors, daily digest, heartbeat, fleet mode or signed reports. Benchmark control mappings remain unverified. Do not treat this development release as production-ready hardening or compliance tooling.
+
+## Reversible file changes
+
+Preview first:
+
+```bash
+./sentrybash.sh harden --dry-run --only SB-KERN-003
+```
+
+For an isolated filesystem fixture, use `--root DIRECTORY --state-dir DIRECTORY`; see the tests. A live-host apply requires root and interactive confirmation, or `--yes` for safe fixes. Inspect the drop-in and its effect on application compatibility before activating it during maintenance. SentryBash does not activate it automatically.
+
+```bash
+sudo ./sentrybash.sh harden --only SB-KERN-003
+sudo ./sentrybash.sh history
+sudo ./sentrybash.sh undo --last
+```
+
+Undo refuses to overwrite files edited outside the transaction. It restores content, ownership and permissions or removes a file that the transaction created. See [recovery instructions](docs/OPERATIONS.md) before relying on it. Undoing the persistent file does not change an already activated kernel setting.
+
+## State, waivers and evidence
+
+Audits do not persist history unless `--record` is supplied. Report files are written only when requested. Private stores default to `/etc/sentrybash` and `/var/lib/sentrybash`. Use `--config-dir` and `--state-dir` for per-user stores; their parent directories must already exist. Private stores must be mode 0700 and cannot contain symlink ancestors.
+
+```bash
+./sentrybash.sh audit --json --record --state-dir "$HOME/.local/state/sentrybash"
+./sentrybash.sh history --audits --state-dir "$HOME/.local/state/sentrybash"
+./sentrybash.sh report --html ./evidence.html --state-dir "$HOME/.local/state/sentrybash"
+./sentrybash.sh waive SB-TIME-004 --reason 'Time-source provenance under review' \
+  --until 2027-03-01 --config-dir "$HOME/.config/sentrybash"
+```
+
+Create `$HOME/.local/state` or `$HOME/.config` first if needed. Waiver dates expire at UTC end of day; passing findings remain PASS rather than being hidden. Expired waivers remain in the store as records, and their findings return.
+
+## Monitoring
+
+A complete critical-file baseline generally requires root. It records hashes and metadata, not raw file contents. Drift output names changed paths without exposing keys or password hashes.
+
+```bash
+sudo ./sentrybash.sh baseline create
+sudo ./sentrybash.sh drift
+sudo ./sentrybash.sh watch once
+sudo ./sentrybash.sh events verify
+```
+
+Replacing a baseline requires `baseline create --replace`. Offline roots support file probes only. The initial inventory is deliberately bounded; it is not a complete file-integrity, account, service, firewall or intrusion-detection product. Alert setup and the packaged timer are described in [operations](docs/OPERATIONS.md).
+
+## Build and test
+
+Runtime requires Bash 5 and standard GNU/Linux utilities. Probe-specific tools (`sshd`, `nft`, `systemctl`, `timedatectl`, `journalctl`) are optional; unavailable probes return UNKNOWN. Alert delivery requires curl or mail only when configured. Python 3 and ShellCheck are development tools.
+
+```bash
+bash tests/run.sh
+shellcheck sentrybash.sh lib/*.sh report/*.sh monitor/*.sh checks.d/*/*.sh packaging/*.sh packaging/*.bash tests/run.sh
+python3 packaging/build.py
+./dist/sentrybash doctor
+bash packaging/build-deb.sh
+```
+
+The test suite uses fixtures, fake transports and temporary stores. It never hardens the host or sends real alerts. The matrix targets Debian 12/13 and Ubuntu 22.04/24.04. Container tests validate CLI/file behavior, not real systemd operation or SSH reconnect safety.
+
+To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.2.0_all.deb`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
+
+Project scope and remaining gates: [implementation plan](docs/PLAN.md). Threat model and security limitations: [SECURITY.md](SECURITY.md). Source concept: [docs/concept.txt](docs/concept.txt).
