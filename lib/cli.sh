@@ -74,7 +74,7 @@ main() {
                 esac
                 shift 2
             done
-            local listed=0
+            local listed=0 category_name
             while IFS= read -r file; do
                 load_check "$file"
                 [[ -z $category_filter || $category == "$category_filter" ]] || continue
@@ -90,8 +90,8 @@ main() {
             done < <(check_files)
             (( listed > 0 )) || die 'No checks match these filters. Run list to see all checks.'
             if [[ $summarize == yes ]]; then
-                for category in "${!category_counts[@]}"; do
-                    printf '%-16s %d\n' "$category" "${category_counts[$category]}"
+                for category_name in "${!category_counts[@]}"; do
+                    printf '%-16s %d\n' "$category_name" "${category_counts[$category_name]}"
                 done | sort
             fi
             return ;;
