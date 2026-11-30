@@ -40,3 +40,5 @@ Recipients with SentryBash installed can perform both checks with one command fr
 ```bash
 sentrybash verify-evidence ./maintenance-review --allowed-signers "$ALLOWED_SIGNERS" --identity "$SIGNER"
 ```
+
+For a build pipeline, use `compare BEFORE-ID AFTER-ID --json --fail-on-regression`. Standard output contains the audit IDs, changed checks with their old and new statuses, and the counts used by the gate. An incompatible or unreadable record exits 2 before emitting a comparison.

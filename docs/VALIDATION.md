@@ -16,7 +16,7 @@ Development work began at 13:53:40 UTC and continued beyond 14:42 UTC (more than
 
 ## Not established
 
-This is not a production release. Hosted GitHub Actions have not run. No booted systemd VM, real power-cut test, SSH reconnect test, guarded SSH/firewall remediation, production activation, live credential delivery or certification assessment was performed. Exact CIS mappings remain unverified. Event logs need rotation/checkpoint work before sustained use. No public security contact or license policy has been supplied.
+This is not a production release. Hosted GitHub Actions subsequently passed ShellCheck and the four-distribution test and package matrix. See the repository Actions history for each commit. No booted systemd VM, real power-cut test, SSH reconnect test, guarded SSH/firewall remediation, production activation, live credential delivery or certification assessment was performed. Exact CIS mappings remain unverified. Event logs need rotation/checkpoint work before sustained use. No public security contact or license policy has been supplied.
 
 The package is a development build; follow README.md, OPERATIONS.md and VM-GATES.md before deploying any behavior deliberately. Logs here are local test evidence, not a certification or release signature.
 

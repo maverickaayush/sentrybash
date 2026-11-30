@@ -70,11 +70,12 @@ report_command() {
 
 compare_command() {
     (( $# >= 2 )) || die 'Usage: compare BEFORE-ID AFTER-ID|latest [--state-dir DIRECTORY] [--fail-on-regression]'
-    local first=$1 second=$2 gate=no
+    local first=$1 second=$2 gate=no json=no
     shift 2
     while (( $# )); do
         case $1 in
             --state-dir) (( $# >= 2 )) && [[ -n $2 ]] || die 'Missing state directory'; SB_STATE=$2; shift 2 ;;
+            --json) json=yes; shift ;;
             --fail-on-regression) gate=yes; shift ;;
             *) die 'Unknown compare option' ;;
         esac
@@ -95,13 +96,12 @@ compare_command() {
     done
     local before=$SB_STATE/audits/$first after=$SB_STATE/audits/$second
     cmp -s -- "$before/scope" "$after/scope" || die 'Select audits with matching root, version, profile and check selection'
-    printf 'Changes from %s to %s\n' "$first" "$second"
-    awk -F '\t' -v gate="$gate" '
+    awk -F '\t' -v gate="$gate" -v json="$json" -v before_id="$first" -v after_id="$second" '
         NF != 2 || $1 !~ /^SB-[A-Z]+-[0-9][0-9][0-9]$/ || $2 !~ /^(PASS|FAIL|UNKNOWN|WAIVED)$/ {invalid=1; next}
         FILENAME==ARGV[1] && !secondfile {if ($1 in prev) invalid=1; prev[$1]=$2; next}
         {if (!($1 in prev) || ($1 in seen)) invalid=1; seen[$1]=1
          if (prev[$1]!=$2) {
-            printf "%-16s %s -> %s\n", $1, prev[$1], $2
+            ids[changed+1]=$1; old[changed+1]=prev[$1]; new_status[changed+1]=$2
             changed++
             if ($2=="FAIL") failed++
             if (prev[$1]=="FAIL" && $2=="PASS") fixed++
@@ -109,7 +109,16 @@ compare_command() {
          }}
         END {for (id in prev) if (!(id in seen)) invalid=1
              if (invalid || !length(prev)) {print "Incomplete or incompatible status index" > "/dev/stderr"; exit 2}
-             printf "%d changed, %d newly failing, %d fixed, %d lost passing evidence\n", changed, failed, fixed, lost
+             if (json=="yes") {
+                 printf "{\"before\":\"%s\",\"after\":\"%s\",\"changes\":[", before_id, after_id
+                 for (i=1;i<=changed;i++)
+                     printf "%s{\"id\":\"%s\",\"from\":\"%s\",\"to\":\"%s\"}", (i==1?"":","), ids[i], old[i], new_status[i]
+                 printf "],\"changed\":%d,\"newly_failing\":%d,\"fixed\":%d,\"lost_passing_evidence\":%d}\n", changed, failed, fixed, lost
+             } else {
+                 printf "Changes from %s to %s\n", before_id, after_id
+                 for (i=1;i<=changed;i++) printf "%-16s %s -> %s\n", ids[i], old[i], new_status[i]
+                 printf "%d changed, %d newly failing, %d fixed, %d lost passing evidence\n", changed, failed, fixed, lost
+             }
              if (gate=="yes" && (failed || lost)) exit 1}
     ' "$before/status.tsv" secondfile=1 "$after/status.tsv"
 }

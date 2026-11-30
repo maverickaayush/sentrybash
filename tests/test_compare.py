@@ -1,4 +1,5 @@
 """Exercise a build-fix-regress loop through the installed command interface."""
+import json
 import os
 import pathlib
 import subprocess
@@ -28,6 +29,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert r.returncode == 0 and '1 fixed' in r.stdout,r
     r = compare(good,bad)
     assert r.returncode == 1 and '1 newly failing' in r.stdout,r
+    serialized = run('compare', good, bad, '--state-dir', state, '--json', '--fail-on-regression')
+    summary = json.loads(serialized.stdout)
+    assert serialized.returncode == 1 and summary['newly_failing'] == 1
+    assert summary['changes'] == [dict(id='SB-KERN-003', **{'from': 'PASS', 'to': 'FAIL'})]
     assert compare(good,good).returncode == 0
     other,_ = record('2','accounts')
     assert compare(good,other).returncode == 2
