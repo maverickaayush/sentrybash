@@ -14,7 +14,7 @@ _sentrybash_complete() {
             drift) words='--root --state-dir' ;;
             watch) words='once test-alert --root --state-dir --config-dir' ;;
             events) words='append verify show --state-dir' ;;
-            evidence) words='--audit --sign-key --state-dir' ;;
+            evidence) words='--before --audit --sign-key --state-dir' ;;
             verify-evidence) words="--allowed-signers --identity" ;;
             compare) words='--json latest --fail-on-regression --state-dir' ;;
             report) words='--audit --json --html --state-dir' ;;

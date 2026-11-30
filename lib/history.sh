@@ -138,12 +138,13 @@ compare_command() {
 evidence_command() (
     # Publish a complete directory beside the requested destination.
     (( $# >= 1 )) || die 'Usage: evidence DIRECTORY [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]'
-    local destination=$1 audit_id=latest sign_key='' parent staging src
+    local destination=$1 audit_id=latest before_id='' sign_key='' parent staging src
     shift
     while (( $# )); do
         (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
         case $1 in
             --audit) audit_id=$2 ;;
+            --before) before_id=$2 ;;
             --sign-key) sign_key=$2 ;;
             --state-dir) SB_STATE=$2 ;;
             *) die "Unknown evidence option: $1" ;;
@@ -159,7 +160,15 @@ evidence_command() (
     trap 'rm -rf -- "$staging"' EXIT
     cp -- "$src/report.json" "$src/report.html" "$staging/" || die 'Cannot copy reports'
     printf '%s\n' "$audit_id" > "$staging/audit-id.txt"
-    (cd -- "$staging" && sha256sum audit-id.txt report.html report.json > SHA256SUMS) || die 'Cannot fingerprint evidence'
+    local -a files=(audit-id.txt report.html report.json)
+    if [[ -n $before_id ]]; then
+        before_id=$(resolve_audit_id "$before_id") || return 2
+        compare_command "$before_id" "$audit_id" --json --state-dir "$SB_STATE" > "$staging/changes.json" || die 'Cannot export this audit comparison'
+        private_file "$SB_STATE/audits/$before_id/report.json"
+        cp -- "$SB_STATE/audits/$before_id/report.json" "$staging/before.json" || die 'Cannot copy the earlier report'
+        files+=(before.json changes.json)
+    fi
+    (cd -- "$staging" && sha256sum "${files[@]}" > SHA256SUMS) || die 'Cannot fingerprint evidence'
     if [[ -n $sign_key ]]; then
         need ssh-keygen
         ssh-keygen -Y sign -f "$sign_key" -n sentrybash-evidence "$staging/SHA256SUMS" || die 'Evidence signing failed'
@@ -184,7 +193,11 @@ verify_evidence_command() (
     done
     [[ -n $allowed && -n $identity || -z $allowed && -z $identity ]] || die 'Supply both --allowed-signers and --identity'
     cd -- "$packet" || die 'Cannot open evidence directory'
-    for name in audit-id.txt report.html report.json SHA256SUMS; do
+    local -a files=(audit-id.txt report.html report.json)
+    if [[ -e before.json || -L before.json || -e changes.json || -L changes.json ]]; then
+        files+=(before.json changes.json)
+    fi
+    for name in "${files[@]}" SHA256SUMS; do
         [[ -f $name && ! -L $name ]] || die "Missing or invalid packet file: $name"
     done
     if [[ -n $allowed ]]; then
@@ -193,7 +206,7 @@ verify_evidence_command() (
         ssh-keygen -Y verify -f "$allowed" -I "$identity" -n sentrybash-evidence -s SHA256SUMS.sig < SHA256SUMS || die 'Signature verification failed'
     fi
     # Hash exactly the files exported by evidence, independent of manifest contents.
-    manifest=$(sha256sum audit-id.txt report.html report.json) || die 'Cannot hash packet'
+    manifest=$(sha256sum "${files[@]}") || die 'Cannot hash packet'
     cmp -s SHA256SUMS <(printf '%s\n' "$manifest") || die 'Evidence checksum mismatch'
     if [[ -n $allowed ]]; then
         printf 'Verified packet checksums and signature for %s\n' "$identity"

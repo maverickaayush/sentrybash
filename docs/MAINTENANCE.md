@@ -21,7 +21,7 @@ Set BEFORE_ID to the first recording's ID. The comparison prints each changed co
 Use a new destination directory. Select the specific audit ID if another operator could create a newer recording while preparing the handoff.
 
 ```bash
-sentrybash evidence ./maintenance-review --audit "$AFTER_ID" --sign-key "$SIGNING_KEY" --state-dir "$STATE_DIR"
+sentrybash evidence ./maintenance-review --before "$BEFORE_ID" --audit "$AFTER_ID" --sign-key "$SIGNING_KEY" --state-dir "$STATE_DIR"
 ```
 
 Transfer the directory. The recipient verifies the manifest signature against a previously trusted public key, then checks the files listed in the manifest. Set ALLOWED_SIGNERS to the absolute path of the recipient's OpenSSH allowed-signers file and SIGNER to the identity listed there.
@@ -33,7 +33,7 @@ ssh-keygen -Y verify -f "$ALLOWED_SIGNERS" -I "$SIGNER" \
 sha256sum -c SHA256SUMS
 ```
 
-Open report.html to review evidence or import report.json into a local workflow. An unsigned export also supports checksum verification for accidental corruption.
+Open changes.json for the status changes and before.json for the earlier evidence. Open report.html to review current evidence or import report.json into a local workflow. An unsigned export also supports checksum verification for accidental corruption.
 
 Recipients with SentryBash installed can perform both checks with one command from the parent directory.
 

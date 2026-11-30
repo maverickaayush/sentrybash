@@ -12,7 +12,7 @@ SentryBash — local-first Linux security copilot (development)
   harden [--dry-run] [--yes] [--only ID,ID] [--root DIRECTORY] [--state-dir DIRECTORY]
   undo TXN-ID|--last [--state-dir DIRECTORY]
   history [--audits] [--state-dir DIRECTORY]
-  evidence DIRECTORY [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
+  evidence DIRECTORY [--before ID] [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
   verify-evidence DIRECTORY [--allowed-signers FILE --identity NAME]
   compare BEFORE-ID AFTER-ID|latest [--json] [--fail-on-regression] [--state-dir DIRECTORY]
   report [--audit ID] [--json|--html FILE] [--state-dir DIRECTORY]

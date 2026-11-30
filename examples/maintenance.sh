@@ -25,5 +25,5 @@ record
 after=$(cat -- "$state/audit.last")
 [[ $after != "$before" ]]
 "$cli" compare "$before" "$after" --state-dir "$state" --fail-on-regression
-"$cli" evidence "$workspace/handoff" --audit "$after" --state-dir "$state"
+"$cli" evidence "$workspace/handoff" --before "$before" --audit "$after" --state-dir "$state"
 "$cli" verify-evidence "$workspace/handoff"

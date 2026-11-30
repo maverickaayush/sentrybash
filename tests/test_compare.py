@@ -36,6 +36,13 @@ with tempfile.TemporaryDirectory() as tmp:
     summary = json.loads(serialized.stdout)
     assert serialized.returncode == 1 and summary['newly_failing'] == 1
     assert summary['changes'] == [dict(id='SB-KERN-003', **{'from': 'PASS', 'to': 'FAIL'})]
+    packet = pathlib.Path(tmp) / 'change-review'
+    assert run('evidence',packet,'--audit',good,'--before',bad,'--state-dir',state).returncode == 0
+    assert run('verify-evidence',packet).returncode == 0
+    assert json.loads((packet/'changes.json').read_text())['fixed'] == 1
+    assert json.loads((packet/'before.json').read_text()) == json.loads(old_report.stdout)
+    (packet/'before.json').unlink()
+    assert run('verify-evidence',packet).returncode == 2
     assert compare(good,good).returncode == 0
     other,_ = record('2','accounts')
     assert compare(good,other).returncode == 2
