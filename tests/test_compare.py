@@ -23,6 +23,9 @@ with tempfile.TemporaryDirectory() as tmp:
     bad, brief = record('0')
     assert 'MEDIUM SB-KERN-003' in brief and 'Next:' in brief
     good, _ = record('2')
+    old_report = run('report','--audit',bad,'--state-dir',state,'--json')
+    assert old_report.returncode == 0
+    assert next(row for row in json.loads(old_report.stdout)['checks'] if row['id']=='SB-KERN-003')['status']=='FAIL'
     def compare(a,b):
         return run('compare', a, b, '--fail-on-regression', '--state-dir',state)
     r = compare(bad,'latest')

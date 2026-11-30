@@ -17,7 +17,7 @@ _sentrybash_complete() {
             evidence) words='--audit --sign-key --state-dir' ;;
             verify-evidence) words="--allowed-signers --identity" ;;
             compare) words='--json latest --fail-on-regression --state-dir' ;;
-            report) words='--json --html --state-dir' ;;
+            report) words='--audit --json --html --state-dir' ;;
             doctor) words='--expected-sha256' ;;
             undo) words='--last --state-dir' ;;
             history) words='--audits --state-dir' ;;

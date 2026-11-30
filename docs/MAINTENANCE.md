@@ -42,3 +42,5 @@ sentrybash verify-evidence ./maintenance-review --allowed-signers "$ALLOWED_SIGN
 ```
 
 For a build pipeline, use `compare BEFORE-ID AFTER-ID --json --fail-on-regression`. Standard output contains the audit IDs, changed checks with their old and new statuses, and the counts used by the gate. An incompatible or unreadable record exits 2 before emitting a comparison.
+
+Retrieve an earlier report with `report --audit ID --html FILE` or `report --audit ID --json` using the same state directory.

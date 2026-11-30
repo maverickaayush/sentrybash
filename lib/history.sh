@@ -43,23 +43,35 @@ audit_history_command() {
         printf '%s %s profile=%s score=%s unknown=%s waived=%s root=' "${dir##*/}" "$(date -u -d "@$timestamp" +%FT%TZ)" "$saved_profile" "$saved_score" "$saved_unknown" "$saved_waived"; text_safe "$root"; printf '\n'
     done
 }
+resolve_audit_id() {
+    local entry=$1
+    private_directory "$SB_STATE" || die 'Record an audit with audit --record first'
+    private_directory "$SB_STATE/audits" || die 'No stored audits'
+    if [[ $entry == latest ]]; then
+        private_file "$SB_STATE/audit.last"
+        IFS= read -r entry < "$SB_STATE/audit.last" || die 'No latest audit ID'
+    fi
+    [[ $entry =~ ^audit-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]{8}$ ]] || die 'Use an audit ID from history --audits'
+    private_directory "$SB_STATE/audits/$entry" || die 'Audit record missing'
+    printf '%s' "$entry"
+}
 report_command() {
-    local format=json output=-
+    local format=json output=- audit_id=latest format_set=no
     while (( $# )); do
         case $1 in
-            --json) format=json; shift ;;
-            --html) (( $# >= 2 )) || die 'Missing report output'; format=html; output=$2; shift 2 ;;
+            --audit) (( $# >= 2 )) && [[ -n $2 ]] || die 'Missing audit ID'; audit_id=$2; shift 2 ;;
+            --json) [[ $format_set == no ]] || die 'Select one report format'; format_set=yes; shift ;;
+            --html)
+                (( $# >= 2 )) && [[ -n $2 ]] || die 'Missing report output'
+                [[ $format_set == no ]] || die 'Select one report format'
+                format=html; format_set=yes; output=$2; shift 2 ;;
             --state-dir) (( $# >= 2 )) || die 'Missing state directory'; SB_STATE=$2; shift 2 ;;
-            *) die 'report supports the latest recorded JSON or HTML audit only' ;;
+            *) die 'Use report [--audit ID] [--json|--html FILE] [--state-dir DIRECTORY]' ;;
         esac
     done
-    private_directory "$SB_STATE" || die 'No audit history'
-    private_file "$SB_STATE/audit.last"
-    local last source temp
-    IFS= read -r last < "$SB_STATE/audit.last"
-    [[ $last =~ ^audit-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]{8}$ ]] || die 'Invalid audit history reference'
-    private_directory "$SB_STATE/audits"; private_directory "$SB_STATE/audits/$last"
-    source=$SB_STATE/audits/$last/report.$format
+    local source temp
+    audit_id=$(resolve_audit_id "$audit_id") || return 2
+    source=$SB_STATE/audits/$audit_id/report.$format
     private_file "$source"
     if [[ $output == - ]]; then cat -- "$source"; else
         [[ ! -L $output && ! -d $output ]] || die 'Unsafe report destination'
@@ -139,15 +151,8 @@ evidence_command() (
         shift 2
     done
     [[ -n $destination && ! -e $destination && ! -L $destination ]] || die 'Choose a new directory for the evidence packet'
-    private_directory "$SB_STATE" || die 'Record an audit with audit --record first'
-    private_directory "$SB_STATE/audits" || die 'No recorded audits'
-    if [[ $audit_id == latest ]]; then
-        private_file "$SB_STATE/audit.last"
-        IFS= read -r audit_id < "$SB_STATE/audit.last" || die 'No latest audit ID'
-    fi
-    [[ $audit_id =~ ^audit-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]{8}$ ]] || die 'Invalid audit ID'
+    audit_id=$(resolve_audit_id "$audit_id") || return 2
     src=$SB_STATE/audits/$audit_id
-    private_directory "$src" || die 'Audit record missing'
     private_file "$src/report.json"; private_file "$src/report.html"
     parent=$(dirname -- "$destination")
     staging=$(mktemp -d -- "$parent/.sentrybash-evidence.XXXXXXXX") || die 'Cannot stage evidence'

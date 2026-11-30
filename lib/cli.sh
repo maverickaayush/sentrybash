@@ -15,7 +15,7 @@ SentryBash — local-first Linux security copilot (development)
   evidence DIRECTORY [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
   verify-evidence DIRECTORY [--allowed-signers FILE --identity NAME]
   compare BEFORE-ID AFTER-ID|latest [--json] [--fail-on-regression] [--state-dir DIRECTORY]
-  report [--json|--html FILE] [--state-dir DIRECTORY]
+  report [--audit ID] [--json|--html FILE] [--state-dir DIRECTORY]
   baseline create|show [--replace] [--root DIRECTORY] [--state-dir DIRECTORY]
   drift [--root DIRECTORY] [--state-dir DIRECTORY]
   events append TEXT|verify|show [--state-dir DIRECTORY]
