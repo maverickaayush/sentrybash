@@ -9,6 +9,7 @@ Audit a host, inspect evidence, track critical-file drift, export reports and ap
 ```bash
 cd /home/aayush-yadav/sentrybash
 ./sentrybash.sh doctor
+./sentrybash.sh list --categories
 ./sentrybash.sh list --category credentials
 ./sentrybash.sh list --search ssh --severity high
 ./sentrybash.sh audit

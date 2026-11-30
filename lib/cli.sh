@@ -7,7 +7,7 @@ SentryBash — local-first Linux security copilot (development)
         [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
   waive CHECK-ID --reason TEXT --until YYYY-MM-DD [--config-dir DIRECTORY]
   waive list | CHECK-ID --remove [--config-dir DIRECTORY]
-  list [--category CATEGORY] [--search TEXT] [--severity high|medium|low]
+  list [--categories] [--category CATEGORY] [--search TEXT] [--severity high|medium|low]
   explain CHECK-ID
   harden [--dry-run] [--yes] [--only ID,ID] [--root DIRECTORY] [--state-dir DIRECTORY]
   undo TXN-ID|--last [--state-dir DIRECTORY]
@@ -59,8 +59,10 @@ main() {
             echo 'Checksum validates only the supplied entry point; signed releases and lockout-safe remediation are not yet available.'
             return ;;
         list)
-            local search='' level='' searchable
+            local search='' level='' searchable summarize=no
+            local -A category_counts=()
             while (( $# )); do
+                if [[ $1 == --categories ]]; then summarize=yes; shift; continue; fi
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
                 case $1 in
                     --category) category_filter=$2 ;;
@@ -79,17 +81,26 @@ main() {
                 [[ -z $level || ${severity,,} == "$level" ]] || continue
                 searchable="$id $category $title"
                 [[ ${searchable,,} == *"$search"* ]] || continue
-                printf '%-14s %-12s %-8s %s\n' "$id" "$category" "$severity" "$title"
+                if [[ $summarize == yes ]]; then
+                    category_counts[$category]=$(( ${category_counts[$category]:-0} + 1 ))
+                else
+                    printf '%-14s %-12s %-8s %s\n' "$id" "$category" "$severity" "$title"
+                fi
                 listed=$((listed+1))
             done < <(check_files)
             (( listed > 0 )) || die 'No checks match these filters. Run list to see all checks.'
+            if [[ $summarize == yes ]]; then
+                for category in "${!category_counts[@]}"; do
+                    printf '%-16s %d\n' "$category" "${category_counts[$category]}"
+                done | sort
+            fi
             return ;;
         explain)
             (( $# == 1 )) || die 'explain requires one check ID'
             while IFS= read -r file; do
                 load_check "$file"
                 if [[ $id == "$1" ]]; then
-                    printf '%s — %s\nExpected: %s\nWhy: %s\nRemediation: %s\nRisk (%s): %s\nReference: %s\n' "$id" "$title" "$expected" "$why" "$remediation" "$risk" "$breaks" "$reference"
+                    printf '%s — %s\nCategory: %s · Severity: %s\nExpected: %s\nWhy: %s\nRemediation: %s\nRisk (%s): %s\nReference: %s\n' "$id" "$title" "$category" "$severity" "$expected" "$why" "$remediation" "$risk" "$breaks" "$reference"
                     return
                 fi
             done < <(check_files)

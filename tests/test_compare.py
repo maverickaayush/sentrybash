@@ -72,6 +72,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert subprocess.run(['sha256sum','-c','SHA256SUMS'],cwd=packet,capture_output=True).returncode != 0
 print('PASS: portable evidence, immutable destination, checksums and optional signature')
 
+summary = run('list','--categories')
+counts = dict(line.split() for line in summary.stdout.splitlines())
+assert counts['mounts'] == '15'
+assert sum(map(int,counts.values())) == len(run('list').stdout.splitlines())
+assert len(run('list','--categories','--search','SB-CRED-001').stdout.splitlines()) == 1
 found = run('list', '--category', 'credentials', '--search', 'SB-CRED-001', '--severity', 'HIGH')
 assert found.returncode == 0 and len(found.stdout.splitlines()) == 1
 assert 'SB-CRED-001' in found.stdout
