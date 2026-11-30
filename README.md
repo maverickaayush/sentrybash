@@ -25,7 +25,7 @@ From the source checkout, run `bash examples/maintenance.sh` to try the entire b
 
 ## Implemented
 
-- 143 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time, patching, containers and credentials. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
+- 158 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time, patching, containers, credentials and mounts. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
 - Server/lab severity weights, per-category scores, grades and CI thresholds.
 - Terminal, JSON, JUnit XML, Markdown and self-contained HTML reports. The HTML report filters findings by status offline and prints the complete audit.
 - Explain, expiring waivers and explicit opt-in audit history.

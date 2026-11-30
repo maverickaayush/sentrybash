@@ -1,6 +1,6 @@
 # Initial check catalogue
 
-143 entries are implemented. An entry may return UNKNOWN where its evidence or human review is unavailable. Exact CIS mappings remain unverified. SSH probes cover global effective configuration; firewall policy/IPv6/reconnect safety, listener necessity, time provenance and retention need review.
+158 entries are implemented. An entry may return UNKNOWN where its evidence or human review is unavailable. Exact CIS mappings remain unverified. SSH probes cover global effective configuration; firewall policy/IPv6/reconnect safety, listener necessity, time provenance and retention need review.
 
 | ID | Category | Finding |
 |---|---|---|
@@ -147,5 +147,20 @@
 | SB-CRED-006 | credentials | Restrict access to /root/.docker/config.json |
 | SB-CRED-007 | credentials | Restrict access to /root/.kube/config |
 | SB-CRED-008 | credentials | Restrict access to /etc/apt/auth.conf |
+| SB-MNT-001 | mounts | /dev/shm restricts device special files |
+| SB-MNT-002 | mounts | /dev/shm restricts set-ID privilege changes |
+| SB-MNT-003 | mounts | /dev/shm restricts direct program execution |
+| SB-MNT-004 | mounts | /tmp restricts device special files |
+| SB-MNT-005 | mounts | /tmp restricts set-ID privilege changes |
+| SB-MNT-006 | mounts | /tmp restricts direct program execution |
+| SB-MNT-007 | mounts | /var/tmp restricts device special files |
+| SB-MNT-008 | mounts | /var/tmp restricts set-ID privilege changes |
+| SB-MNT-009 | mounts | /var/tmp restricts direct program execution |
+| SB-MNT-010 | mounts | /proc restricts device special files |
+| SB-MNT-011 | mounts | /proc restricts set-ID privilege changes |
+| SB-MNT-012 | mounts | /proc restricts direct program execution |
+| SB-MNT-013 | mounts | /sys restricts device special files |
+| SB-MNT-014 | mounts | /sys restricts set-ID privilege changes |
+| SB-MNT-015 | mounts | /sys restricts direct program execution |
 
 Use `sentrybash explain ID` for expectations, remediation and risk. The sole automatic fix is SB-KERN-003, a persistent ASLR drop-in without runtime activation.

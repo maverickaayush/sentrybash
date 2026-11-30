@@ -13,6 +13,7 @@ load_profile() {
 run_audit() {
     local file id title category severity expected why remediation breaks reference risk fix_kind fix_path fix_content
     local status observed key weight SSH_PROBED=no SSH_PROBE_OK=no SSH_EFFECTIVE=''
+    local MOUNT_PATH='' MOUNT_FLAGS=''
     count=0; total=0; passed=0; unknowns=0; waived=0; score=null; grade='?'
     declare -g -a R_id=() R_title=() R_category=() R_severity=() R_status=() R_observed=() R_expected=() R_reference=() R_remediation=() R_risk=()
     declare -g -A CAT_TOTAL=() CAT_PASS=()

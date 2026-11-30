@@ -52,7 +52,7 @@ main() {
             for tool in stat awk tr cat realpath grep find sort head date mktemp mv sha256sum base64 flock diff cp chmod timeout df sync; do
                 if command -v "$tool" >/dev/null; then printf 'OK %s\n' "$tool"; else printf 'MISSING %s\n' "$tool"; missing=1; fi
             done
-            for tool in sshd nft systemctl timedatectl journalctl; do
+            for tool in sshd nft systemctl timedatectl journalctl findmnt; do
                 if command -v "$tool" >/dev/null; then printf 'OPTIONAL available: %s\n' "$tool"; else printf 'OPTIONAL missing: %s (related evidence may be UNKNOWN)\n' "$tool"; fi
             done
             (( missing == 0 )) || return 2
@@ -145,7 +145,7 @@ main() {
         esac
     done
     [[ $profile == server || $profile == lab ]] || die 'Profile must be server or lab'
-    [[ -z $category_filter || $category_filter =~ ^(accounts|cron|firewall|kernel|logs|patching|permissions|services|ssh|time|containers|credentials)$ ]] || die 'Unknown category'
+    [[ -z $category_filter || $category_filter =~ ^(accounts|cron|firewall|kernel|logs|patching|permissions|services|ssh|time|containers|credentials|mounts)$ ]] || die 'Unknown category'
     [[ -z $threshold || $threshold =~ ^(0|[1-9][0-9]?|100)$ ]] || die 'Threshold must be an integer from 0 to 100'
     if [[ $format == html && $output != - && $output == -* ]]; then die 'HTML output path cannot begin with a dash; use ./path'; fi
     if [[ -e $SB_CONFIG || -L $SB_CONFIG ]]; then private_directory "$SB_CONFIG"; fi

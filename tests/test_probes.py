@@ -90,3 +90,13 @@ with tempfile.TemporaryDirectory() as temp:
     r=subprocess.run(['bash','-c',body,'_',str(ROOT),str(group)],capture_output=True,text=True,check=True)
     assert r.stdout=='PASS'
 print('PASS: numeric UID aliases/limits and shadow-file group policy')
+
+for sample, expected in [('rw,nodev,nosuid','PASS'), ('ro,nosuid','FAIL'),
+                         ('rw,nodevice','FAIL'), ('bogus','UNKNOWN'),
+                         ('rw,nodev\nro','UNKNOWN'), ('','UNKNOWN')]:
+    import shlex
+    body = f"findmnt() {{ printf '%s' {shlex.quote(sample)}; }}; mount_option /tmp nodev"
+    assert probe(body)[0] == expected
+with tempfile.TemporaryDirectory() as temp:
+    assert probe('findmnt() { exit 98; }; mount_option /tmp nodev',temp)[0] == 'UNKNOWN'
+print('PASS: active mount flags, exact token matching, unavailable evidence and offline roots')

@@ -144,3 +144,26 @@ patch_probe() {
             if [[ -e $TARGET ]]; then fail 'distribution reboot-required marker exists'; else pass 'no distribution reboot-required marker'; fi ;;
     esac
 }
+
+mount_option() {
+    local path=$1 option=$2 flags
+    live_only || return 0
+    if [[ ${MOUNT_PATH:-} != "$path" ]]; then
+        MOUNT_PATH=$path
+        MOUNT_FLAGS=''
+        if [[ -d $path ]]; then
+            MOUNT_FLAGS=$(probe_exec findmnt --noheadings --output VFS-OPTIONS --target "$path" 2>/dev/null) || MOUNT_FLAGS=''
+        fi
+    fi
+    flags=$MOUNT_FLAGS
+    if [[ -z $flags ]]; then unknown "Cannot read the active mount options for $path"; return; fi
+    # Require one comma-delimited mount record with an explicit access mode.
+    if [[ ! $flags =~ ^[a-zA-Z0-9_=.-]+(,[a-zA-Z0-9_=.-]+)*$ || ! ,$flags, =~ ,(ro|rw), ]]; then
+        unknown "Incomplete mount evidence for $path"; return
+    fi
+    if [[ ,$flags, == *",$option,"* ]]; then
+        pass "Active mount covering $path has $option"
+    else
+        fail "Active mount covering $path lacks $option"
+    fi
+}

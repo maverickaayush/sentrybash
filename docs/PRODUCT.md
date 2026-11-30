@@ -13,4 +13,4 @@ A Linux operator preparing a maintenance handoff can record one scoped audit bef
 
 Run `bash examples/maintenance.sh` from the repository. The disposable example should identify the one changed kernel setting, show it moving from FAIL to PASS, and verify the exported checksums. For a signed handoff, follow [the operator walkthrough](MAINTENANCE.md).
 
-The catalogue contains 143 entries across 12 categories. Some require manual review. Benchmark mappings and fleet management remain outside the verified capabilities of this release. Competitive positioning reflects the workflows documented by each project. Operator adoption and comparative accuracy still need field evaluation.
+The catalogue contains 158 entries across 13 categories. Some require manual review. Benchmark mappings and fleet management remain outside the verified capabilities of this release. Competitive positioning reflects the workflows documented by each project. Operator adoption and comparative accuracy still need field evaluation.
