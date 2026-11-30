@@ -97,3 +97,7 @@ Incompatible scopes exit 2.
 Run evidence DIRECTORY to export the latest recorded audit as JSON and HTML
 with a SHA-256 manifest. Use --audit ID to select another recording or
 --sign-key FILE to sign the manifest in the sentrybash-evidence namespace.
+.PP
+Run verify-evidence DIRECTORY to validate the exported checksums. Supply
+--allowed-signers FILE and --identity NAME together to require a trusted
+OpenSSH signature as well.

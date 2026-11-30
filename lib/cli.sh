@@ -13,6 +13,7 @@ SentryBash — local-first Linux security copilot (development)
   undo TXN-ID|--last [--state-dir DIRECTORY]
   history [--audits] [--state-dir DIRECTORY]
   evidence DIRECTORY [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
+  verify-evidence DIRECTORY [--allowed-signers FILE --identity NAME]
   compare BEFORE-ID AFTER-ID|latest [--fail-on-regression] [--state-dir DIRECTORY]
   report [--json|--html FILE] [--state-dir DIRECTORY]
   baseline create|show [--replace] [--root DIRECTORY] [--state-dir DIRECTORY]
@@ -93,6 +94,7 @@ main() {
             done < <(check_files)
             die "Unknown check ID: $1" ;;
         evidence) evidence_command "$@"; return ;;
+        verify-evidence) verify_evidence_command "$@"; return ;;
         compare) compare_command "$@"; return ;;
         report) report_command "$@"; return ;;
         events) events_command "$@"; return ;;

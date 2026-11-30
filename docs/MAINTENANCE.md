@@ -33,3 +33,9 @@ sha256sum -c SHA256SUMS
 ```
 
 Open report.html to review evidence or import report.json into a local workflow. An unsigned export also supports checksum verification for accidental corruption.
+
+Recipients with SentryBash installed can perform both checks with one command from the parent directory.
+
+```bash
+sentrybash verify-evidence ./maintenance-review --allowed-signers "$ALLOWED_SIGNERS" --identity "$SIGNER"
+```

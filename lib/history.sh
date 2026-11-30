@@ -145,3 +145,36 @@ evidence_command() (
     trap - EXIT
     printf 'Evidence from %s exported to %s\n' "$audit_id" "$destination"
 )
+
+verify_evidence_command() (
+    (( $# >= 1 )) || die 'Usage: verify-evidence DIRECTORY [--allowed-signers FILE --identity NAME]'
+    local packet=$1 allowed='' identity='' name manifest
+    shift
+    while (( $# )); do
+        (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
+        case $1 in
+            --allowed-signers) allowed=$(realpath -e -- "$2") || die 'Cannot read allowed-signers file' ;;
+            --identity) identity=$2 ;;
+            *) die "Unknown verification option: $1" ;;
+        esac
+        shift 2
+    done
+    [[ -n $allowed && -n $identity || -z $allowed && -z $identity ]] || die 'Supply both --allowed-signers and --identity'
+    cd -- "$packet" || die 'Cannot open evidence directory'
+    for name in audit-id.txt report.html report.json SHA256SUMS; do
+        [[ -f $name && ! -L $name ]] || die "Missing or invalid packet file: $name"
+    done
+    if [[ -n $allowed ]]; then
+        [[ -f SHA256SUMS.sig && ! -L SHA256SUMS.sig ]] || die 'Missing packet signature'
+        need ssh-keygen
+        ssh-keygen -Y verify -f "$allowed" -I "$identity" -n sentrybash-evidence -s SHA256SUMS.sig < SHA256SUMS || die 'Signature verification failed'
+    fi
+    # Hash exactly the files exported by evidence, independent of manifest contents.
+    manifest=$(sha256sum audit-id.txt report.html report.json) || die 'Cannot hash packet'
+    cmp -s SHA256SUMS <(printf '%s\n' "$manifest") || die 'Evidence checksum mismatch'
+    if [[ -n $allowed ]]; then
+        printf 'Verified packet checksums and signature for %s\n' "$identity"
+    else
+        printf 'Verified packet checksums. Signer identity unchecked.\n'
+    fi
+)

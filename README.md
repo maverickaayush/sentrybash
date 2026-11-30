@@ -108,7 +108,7 @@ Run the first command before and after maintenance using the same root, profile 
 ./sentrybash.sh history --audits
 ./sentrybash.sh compare "$BEFORE_ID" latest --fail-on-regression
 ./sentrybash.sh evidence ./handoff --audit latest
-(cd ./handoff && sha256sum -c SHA256SUMS)
+./sentrybash.sh verify-evidence ./handoff
 ```
 
 Set BEFORE_ID to the ID from the first recording. The comparison gate exits 1 for newly failing controls or passing controls that lost evidence. Incompatible recordings exit 2. Older recordings remain exportable. Add `--sign-key FILE` to sign the packet manifest with OpenSSH. Recipients can verify its signature using their trusted allowed-signers file and the namespace `sentrybash-evidence`.

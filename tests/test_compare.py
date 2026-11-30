@@ -50,12 +50,17 @@ with tempfile.TemporaryDirectory() as tmp:
     assert result.returncode == 0,result.stderr
     assert run('evidence',packet,'--state-dir',state).returncode == 2
     subprocess.run(['sha256sum','-c','SHA256SUMS'],cwd=packet,check=True)
+    assert run('verify-evidence',packet).returncode == 0
     if keys:
         allowed = base/'allowed_signers'
         allowed.write_text('operator '+(base/'signer.pub').read_text())
         result = subprocess.run(['ssh-keygen','-Y','verify','-f',allowed,'-I','operator','-n','sentrybash-evidence','-s',packet/'SHA256SUMS.sig'],input=(packet/'SHA256SUMS').read_bytes(),capture_output=True)
         assert result.returncode == 0,result.stderr
+        args = ('verify-evidence',packet,'--allowed-signers',allowed,'--identity')
+        assert run(*args,'operator').returncode == 0
+        assert run(*args,'unknown').returncode == 2
     (packet/'report.html').write_text('edited')
+    assert run('verify-evidence',packet).returncode == 2
     assert subprocess.run(['sha256sum','-c','SHA256SUMS'],cwd=packet,capture_output=True).returncode != 0
 print('PASS: portable evidence, immutable destination, checksums and optional signature')
 
