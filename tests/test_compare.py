@@ -1,0 +1,67 @@
+"""Exercise a build-fix-regress loop through the installed command interface."""
+import os
+import pathlib
+import subprocess
+import tempfile
+
+cli = pathlib.Path(__file__).resolve().parents[1] / 'sentrybash.sh'
+def run(*args):
+    return subprocess.run([cli, *args], text=True, capture_output=True, timeout=20)
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = pathlib.Path(tmp) / 'machine'
+    state = pathlib.Path(tmp) / 'state'
+    kernel = root / 'proc/sys/kernel/randomize_va_space'
+    kernel.parent.mkdir(parents=True)
+    def record(value, category='kernel'):
+        kernel.write_text(value+'\n')
+        r = run('audit', '--brief', '--record', '--state-dir', state,
+                '--root', root, '--category', category)
+        assert r.returncode in (0, 2) and 'Audit recorded:' in r.stderr, r.stderr
+        return (state/'audit.last').read_text().strip(), r.stdout
+    bad, brief = record('0')
+    assert 'MEDIUM SB-KERN-003' in brief and 'Next:' in brief
+    good, _ = record('2')
+    def compare(a,b):
+        return run('compare', a, b, '--fail-on-regression', '--state-dir',state)
+    r = compare(bad,'latest')
+    assert r.returncode == 0 and '1 fixed' in r.stdout,r
+    r = compare(good,bad)
+    assert r.returncode == 1 and '1 newly failing' in r.stdout,r
+    assert compare(good,good).returncode == 0
+    other,_ = record('2','accounts')
+    assert compare(good,other).returncode == 2
+print('PASS: brief priorities, before/after records, scope compatibility and regression gate')
+
+with tempfile.TemporaryDirectory() as tmp:
+    import shutil
+    base = pathlib.Path(tmp)
+    root = base/'host';root.mkdir()
+    state = base/'state'
+    packet = base/'handoff'
+    result = run('audit','--category','accounts','--root',root,'--brief','--record','--state-dir',state)
+    assert 'Audit recorded:' in result.stderr
+    keys = []
+    if shutil.which('ssh-keygen'):
+        key = base/'signer'
+        subprocess.run(['ssh-keygen','-q','-t','ed25519','-N','','-f',key],check=True)
+        keys = ['--sign-key',key]
+    result = run('evidence',packet,'--state-dir',state,*keys)
+    assert result.returncode == 0,result.stderr
+    assert run('evidence',packet,'--state-dir',state).returncode == 2
+    subprocess.run(['sha256sum','-c','SHA256SUMS'],cwd=packet,check=True)
+    if keys:
+        allowed = base/'allowed_signers'
+        allowed.write_text('operator '+(base/'signer.pub').read_text())
+        result = subprocess.run(['ssh-keygen','-Y','verify','-f',allowed,'-I','operator','-n','sentrybash-evidence','-s',packet/'SHA256SUMS.sig'],input=(packet/'SHA256SUMS').read_bytes(),capture_output=True)
+        assert result.returncode == 0,result.stderr
+    (packet/'report.html').write_text('edited')
+    assert subprocess.run(['sha256sum','-c','SHA256SUMS'],cwd=packet,capture_output=True).returncode != 0
+print('PASS: portable evidence, immutable destination, checksums and optional signature')
+
+found = run('list', '--category', 'credentials', '--search', 'SB-CRED-001', '--severity', 'HIGH')
+assert found.returncode == 0 and len(found.stdout.splitlines()) == 1
+assert 'SB-CRED-001' in found.stdout
+assert run('list', '--search', '*').returncode == 2
+assert run('list', '--severity', 'urgent').returncode == 2
+print('PASS: combined catalogue filters, case folding, literal search and bad input')

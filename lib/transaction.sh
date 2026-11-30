@@ -214,6 +214,8 @@ harden_command() {
         for wanted in "${selected[@]}"; do known_check "$wanted" || die "Unknown check: $wanted"; done
     fi
     [[ $dry_run == yes || $SB_ROOT != / || $EUID == 0 ]] || die 'Live host hardening requires root; use --dry-run to preview'
+    local input_fd
+    exec {input_fd}<&0
     local -a paths=() contents=() ids=() signatures=()
     while IFS= read -r file; do
         load_check "$file"
@@ -240,14 +242,15 @@ harden_command() {
         if [[ -e $path ]] && [[ $(cat -- "$path") == "${fix_content%$'\n'}" ]]; then printf 'SKIP %s: persistent content already configured\n' "$id"; continue; fi
         if [[ $dry_run == no ]]; then
             if [[ $risk != safe || $yes != yes ]]; then
-                [[ -t 0 ]] || die 'Interactive confirmation required (safe fixes may use --yes)'
+                [[ -t $input_fd ]] || die 'Interactive confirmation required (safe fixes may use --yes)'
                 printf 'Apply %s (%s)? [y/N] ' "$id" "$risk" >&2
-                IFS= read -r answer
+                IFS= read -r -u "$input_fd" answer
                 [[ $answer == y || $answer == Y ]] || continue
             fi
         fi
         paths+=("$path"); contents+=("$fix_content"); ids+=("$id"); signatures+=("$before")
     done < <(check_files)
+    exec {input_fd}<&-
     if (( ${#paths[@]} == 0 )); then echo 'No automatic file changes selected.'; return; fi
     if [[ $dry_run == yes ]]; then printf 'Dry-run: %d proposed file change(s); no settings or transaction state changed.\n' "${#paths[@]}"; return; fi
     transaction_begin

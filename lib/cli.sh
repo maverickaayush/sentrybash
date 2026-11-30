@@ -3,15 +3,17 @@ usage() {
     cat <<'HELP'
 SentryBash — local-first Linux security copilot (development)
   audit [--profile server|lab] [--category CATEGORY] [--root DIRECTORY]
-        [--json|--junit|--markdown|--html FILE] [--fail-under 0..100]
+        [--brief|--json|--junit|--markdown|--html FILE] [--fail-under 0..100]
         [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
   waive CHECK-ID --reason TEXT --until YYYY-MM-DD [--config-dir DIRECTORY]
   waive list | CHECK-ID --remove [--config-dir DIRECTORY]
-  list [--category CATEGORY]
+  list [--category CATEGORY] [--search TEXT] [--severity high|medium|low]
   explain CHECK-ID
   harden [--dry-run] [--yes] [--only ID,ID] [--root DIRECTORY] [--state-dir DIRECTORY]
   undo TXN-ID|--last [--state-dir DIRECTORY]
   history [--audits] [--state-dir DIRECTORY]
+  evidence DIRECTORY [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
+  compare BEFORE-ID AFTER-ID|latest [--fail-on-regression] [--state-dir DIRECTORY]
   report [--json|--html FILE] [--state-dir DIRECTORY]
   baseline create|show [--replace] [--root DIRECTORY] [--state-dir DIRECTORY]
   drift [--root DIRECTORY] [--state-dir DIRECTORY]
@@ -55,18 +57,30 @@ main() {
             echo 'Checksum validates only the supplied entry point; signed releases and lockout-safe remediation are not yet available.'
             return ;;
         list)
-            if (( $# )); then
-                [[ $# == 2 && $1 == --category && -n $2 ]] || die 'Usage: list [--category CATEGORY]'
-                category_filter=$2
-            fi
+            local search='' level='' searchable
+            while (( $# )); do
+                (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
+                case $1 in
+                    --category) category_filter=$2 ;;
+                    --search) search=${2,,} ;;
+                    --severity)
+                        level=${2,,}
+                        [[ $level == high || $level == medium || $level == low ]] || die 'Severity must be high, medium or low' ;;
+                    *) die "Unknown list option: $1" ;;
+                esac
+                shift 2
+            done
             local listed=0
             while IFS= read -r file; do
                 load_check "$file"
                 [[ -z $category_filter || $category == "$category_filter" ]] || continue
+                [[ -z $level || ${severity,,} == "$level" ]] || continue
+                searchable="$id $category $title"
+                [[ ${searchable,,} == *"$search"* ]] || continue
                 printf '%-14s %-12s %-8s %s\n' "$id" "$category" "$severity" "$title"
                 listed=$((listed+1))
             done < <(check_files)
-            (( listed > 0 )) || die 'No checks in this category'
+            (( listed > 0 )) || die 'No checks match these filters. Run list to see all checks.'
             return ;;
         explain)
             (( $# == 1 )) || die 'explain requires one check ID'
@@ -78,6 +92,8 @@ main() {
                 fi
             done < <(check_files)
             die "Unknown check ID: $1" ;;
+        evidence) evidence_command "$@"; return ;;
+        compare) compare_command "$@"; return ;;
         report) report_command "$@"; return ;;
         events) events_command "$@"; return ;;
         watch) watch_command "$@"; return ;;
@@ -112,7 +128,7 @@ main() {
                 esac
                 shift 2 ;;
             --record) record=yes; shift ;;
-            --json|--junit|--markdown)
+            --brief|--json|--junit|--markdown)
                 (( format_set == 0 )) || die 'Select one output format'
                 format=${1#--}; format_set=1; shift ;;
             *) die "Unknown audit option: $1" ;;

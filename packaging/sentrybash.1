@@ -88,3 +88,12 @@ units are disabled and have not yet passed booted systemd VM integration.
 /etc/sentrybash/waivers/
 .br
 /var/lib/sentrybash/
+.SH REVIEWING MAINTENANCE
+Run audit --brief --record before and after a change. Retrieve IDs with
+history --audits. Run compare BEFORE-ID latest --fail-on-regression
+to exit 1 on newly failing controls or loss of previously passing evidence.
+Incompatible scopes exit 2.
+.PP
+Run evidence DIRECTORY to export the latest recorded audit as JSON and HTML
+with a SHA-256 manifest. Use --audit ID to select another recording or
+--sign-key FILE to sign the manifest in the sentrybash-evidence namespace.

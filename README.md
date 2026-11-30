@@ -1,6 +1,6 @@
 # SentryBash
 
-A local-first Linux security copilot written in Bash 5. Development release **0.3.0**.
+A local-first Linux security copilot written in Bash 5. Development release **0.4.0**.
 
 Audit a host, inspect evidence, track critical-file drift, export reports and apply a limited reversible file fix. There is no account, telemetry, server or runtime Python dependency. Network access is used only by explicitly enabled alert channels.
 
@@ -10,6 +10,7 @@ Audit a host, inspect evidence, track critical-file drift, export reports and ap
 cd /home/aayush-yadav/sentrybash
 ./sentrybash.sh doctor
 ./sentrybash.sh list --category credentials
+./sentrybash.sh list --search ssh --severity high
 ./sentrybash.sh audit
 ./sentrybash.sh audit --json
 ./sentrybash.sh audit --category kernel --fail-under 80
@@ -31,7 +32,7 @@ Use root only when evidence requires it. Missing privileges, unavailable service
 - Anchored hash-chained local events and explicitly configured webhook, Slack, Discord, Telegram or email alerts with deduplication and severity filtering.
 - Deterministic standalone script builder, `.deb`, manual, completion, disabled systemd timer/service templates and four-distribution CI configuration.
 
-SSH/firewall remediation and their 120-second auto-revert guard are **not implemented**. Neither are the full live-state baseline, authentication/CPU/memory collectors, daily digest, heartbeat, fleet mode or signed reports. Benchmark control mappings remain unverified. Do not treat this development release as production-ready hardening or compliance tooling.
+SSH/firewall remediation and their 120-second auto-revert guard are **not implemented**. Neither are the full live-state baseline, authentication/CPU/memory collectors, daily digest, heartbeat, fleet mode. Benchmark control mappings remain unverified. Do not treat this development release as production-ready hardening or compliance tooling.
 
 Optional software and missing files can return UNKNOWN. Use category scores to interpret results on hosts with different roles. File checks inspect metadata only. The overall score weights each check individually, so the larger permissions inventory contributes more than smaller categories.
 
@@ -94,6 +95,20 @@ bash packaging/build-deb.sh
 
 The test suite uses fixtures, fake transports and temporary stores. It never hardens the host or sends real alerts. The matrix targets Debian 12/13 and Ubuntu 22.04/24.04. Container tests validate CLI/file behavior, not real systemd operation or SSH reconnect safety.
 
-To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.3.0_all.deb`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
+To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.4.0_all.deb`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
 
 Project scope and remaining gates: [implementation plan](docs/PLAN.md). Threat model and security limitations: [SECURITY.md](SECURITY.md). Source concept: [docs/concept.txt](docs/concept.txt).
+
+## Review changes after maintenance
+
+Run the first command before and after maintenance using the same root, profile and category. Each recording prints its audit ID.
+
+```bash
+./sentrybash.sh audit --brief --record
+./sentrybash.sh history --audits
+./sentrybash.sh compare "$BEFORE_ID" latest --fail-on-regression
+./sentrybash.sh evidence ./handoff --audit latest
+(cd ./handoff && sha256sum -c SHA256SUMS)
+```
+
+Set BEFORE_ID to the ID from the first recording. The comparison gate exits 1 for newly failing controls or passing controls that lost evidence. Incompatible recordings exit 2. Older recordings remain exportable. Add `--sign-key FILE` to sign the packet manifest with OpenSSH. Recipients can verify its signature using their trusted allowed-signers file and the namespace `sentrybash-evidence`.

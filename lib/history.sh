@@ -8,8 +8,13 @@ record_audit() {
     encoded=$(printf '%s' "$SB_ROOT" | base64 -w0); timestamp=$(now_epoch)
     render_json > "$dir/report.json"
     render_html > "$dir/report.html"
+    local i
+    for ((i=0;i<count;i++)); do
+        printf '%s\t%s\n' "${R_id[i]}" "${R_status[i]}"
+    done > "$dir/status.tsv"
+    atomic_text "$dir/scope" "$VERSION"$'\t'"$encoded"$'\t'"$profile"$'\t'"${category_filter:-all}"
     atomic_text "$dir/summary" "$timestamp"$'\t'"$encoded"$'\t'"$profile"$'\t'"$score"$'\t'"$unknowns"$'\t'"$waived"
-    sync -- "$dir/report.json" "$dir/report.html" "$dir" || die 'Cannot persist audit evidence'
+    sync -- "$dir/status.tsv" "$dir/report.json" "$dir/report.html" "$dir" || die 'Cannot persist audit evidence'
     atomic_text "$SB_STATE/audit.last" "${dir##*/}"
     unlock_store
     printf 'Audit recorded: %s\n' "${dir##*/}" >&2
@@ -53,3 +58,90 @@ report_command() {
         if cat -- "$source" > "$temp" && mv -f -- "$temp" "$output"; then :; else rm -f -- "$temp"; die 'Report export failed'; fi
     fi
 }
+
+compare_command() {
+    (( $# >= 2 )) || die 'Usage: compare BEFORE-ID AFTER-ID|latest [--state-dir DIRECTORY] [--fail-on-regression]'
+    local first=$1 second=$2 gate=no
+    shift 2
+    while (( $# )); do
+        case $1 in
+            --state-dir) (( $# >= 2 )) && [[ -n $2 ]] || die 'Missing state directory'; SB_STATE=$2; shift 2 ;;
+            --fail-on-regression) gate=yes; shift ;;
+            *) die 'Unknown compare option' ;;
+        esac
+    done
+    private_directory "$SB_STATE" || die 'Record two audits with audit --record first'
+    private_directory "$SB_STATE/audits" || die 'No stored audits'
+    if [[ $second == latest ]]; then
+        private_file "$SB_STATE/audit.last"
+        IFS= read -r second < "$SB_STATE/audit.last" || die 'Missing latest audit ID'
+    fi
+    local entry dir
+    for entry in "$first" "$second"; do
+        [[ $entry =~ ^audit-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]{8}$ ]] || die 'Use audit IDs from history --audits'
+        dir=$SB_STATE/audits/$entry
+        private_directory "$dir" || die 'Audit record missing'
+        [[ -e $dir/scope ]] || die 'This recording predates comparisons. Record a fresh baseline audit.'
+        private_file "$dir/scope"; private_file "$dir/status.tsv"
+    done
+    local before=$SB_STATE/audits/$first after=$SB_STATE/audits/$second
+    cmp -s -- "$before/scope" "$after/scope" || die 'Select audits with matching root, version, profile and category'
+    printf 'Changes from %s to %s\n' "$first" "$second"
+    awk -F '\t' -v gate="$gate" '
+        NF != 2 || $1 !~ /^SB-[A-Z]+-[0-9][0-9][0-9]$/ || $2 !~ /^(PASS|FAIL|UNKNOWN|WAIVED)$/ {invalid=1; next}
+        FILENAME==ARGV[1] && !secondfile {if ($1 in prev) invalid=1; prev[$1]=$2; next}
+        {if (!($1 in prev) || ($1 in seen)) invalid=1; seen[$1]=1
+         if (prev[$1]!=$2) {
+            printf "%-16s %s -> %s\n", $1, prev[$1], $2
+            changed++
+            if ($2=="FAIL") failed++
+            if (prev[$1]=="FAIL" && $2=="PASS") fixed++
+            if (prev[$1]=="PASS" && $2=="UNKNOWN") lost++
+         }}
+        END {for (id in prev) if (!(id in seen)) invalid=1
+             if (invalid || !length(prev)) {print "Incomplete or incompatible status index" > "/dev/stderr"; exit 2}
+             printf "%d changed, %d newly failing, %d fixed, %d lost passing evidence\n", changed, failed, fixed, lost
+             if (gate=="yes" && (failed || lost)) exit 1}
+    ' "$before/status.tsv" secondfile=1 "$after/status.tsv"
+}
+
+evidence_command() (
+    # Publish a complete directory beside the requested destination.
+    (( $# >= 1 )) || die 'Usage: evidence DIRECTORY [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]'
+    local destination=$1 audit_id=latest sign_key='' parent staging src
+    shift
+    while (( $# )); do
+        (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
+        case $1 in
+            --audit) audit_id=$2 ;;
+            --sign-key) sign_key=$2 ;;
+            --state-dir) SB_STATE=$2 ;;
+            *) die "Unknown evidence option: $1" ;;
+        esac
+        shift 2
+    done
+    [[ -n $destination && ! -e $destination && ! -L $destination ]] || die 'Choose a new directory for the evidence packet'
+    private_directory "$SB_STATE" || die 'Record an audit with audit --record first'
+    private_directory "$SB_STATE/audits" || die 'No recorded audits'
+    if [[ $audit_id == latest ]]; then
+        private_file "$SB_STATE/audit.last"
+        IFS= read -r audit_id < "$SB_STATE/audit.last" || die 'No latest audit ID'
+    fi
+    [[ $audit_id =~ ^audit-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]{8}$ ]] || die 'Invalid audit ID'
+    src=$SB_STATE/audits/$audit_id
+    private_directory "$src" || die 'Audit record missing'
+    private_file "$src/report.json"; private_file "$src/report.html"
+    parent=$(dirname -- "$destination")
+    staging=$(mktemp -d -- "$parent/.sentrybash-evidence.XXXXXXXX") || die 'Cannot stage evidence'
+    trap 'rm -rf -- "$staging"' EXIT
+    cp -- "$src/report.json" "$src/report.html" "$staging/" || die 'Cannot copy reports'
+    printf '%s\n' "$audit_id" > "$staging/audit-id.txt"
+    (cd -- "$staging" && sha256sum audit-id.txt report.html report.json > SHA256SUMS) || die 'Cannot fingerprint evidence'
+    if [[ -n $sign_key ]]; then
+        need ssh-keygen
+        ssh-keygen -Y sign -f "$sign_key" -n sentrybash-evidence "$staging/SHA256SUMS" || die 'Evidence signing failed'
+    fi
+    mv -nT -- "$staging" "$destination" && [[ ! -e $staging ]] || die 'Cannot publish evidence to this destination'
+    trap - EXIT
+    printf 'Evidence from %s exported to %s\n' "$audit_id" "$destination"
+)

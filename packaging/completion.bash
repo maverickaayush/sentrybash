@@ -3,17 +3,19 @@ _sentrybash_complete() {
     local current=${COMP_WORDS[COMP_CWORD]}
     local words=''
     if (( COMP_CWORD == 1 )); then
-        words='audit list explain waive harden undo history baseline drift watch events report doctor help --version'
+        words='audit list explain waive harden undo history baseline drift watch events report compare evidence doctor help --version'
     else
         case ${COMP_WORDS[1]} in
-            list) words='--category' ;;
-            audit) words='--profile --category --root --json --junit --markdown --html --fail-under --config-dir --record --state-dir' ;;
+            list) words='--category --severity --search' ;;
+            audit) words='--brief --profile --category --root --json --junit --markdown --html --fail-under --config-dir --record --state-dir' ;;
             harden) words='--dry-run --yes --only --root --profile --state-dir' ;;
             waive) words='list --reason --until --remove --config-dir' ;;
             baseline) words='create show --replace --root --state-dir' ;;
             drift) words='--root --state-dir' ;;
             watch) words='once test-alert --root --state-dir --config-dir' ;;
             events) words='append verify show --state-dir' ;;
+            evidence) words='--audit --sign-key --state-dir' ;;
+            compare) words='latest --fail-on-regression --state-dir' ;;
             report) words='--json --html --state-dir' ;;
             doctor) words='--expected-sha256' ;;
             undo) words='--last --state-dir' ;;

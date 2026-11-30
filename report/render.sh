@@ -24,6 +24,25 @@ render_json() {
     done
     printf '}}\n'
 }
+render_brief() {
+    local i level failures=0 passes=0
+    for ((i=0;i<count;i++)); do
+        case ${R_status[i]} in
+            FAIL) failures=$((failures+1)) ;;
+            PASS) passes=$((passes+1)) ;;
+        esac
+    done
+    printf 'Audit summary | profile %s | score %s / 100\n' "$profile" "$score"
+    printf '%d passed, %d failed, %d unknown, %d waived (%d checks)\n' "$passes" "$failures" "$unknowns" "$waived" "$count"
+    for level in high medium low; do
+        for ((i=0;i<count;i++)); do
+            [[ ${R_status[i]} == FAIL && ${R_severity[i]} == "$level" ]] || continue
+            printf '\n%s %s  ' "${level^^}" "${R_id[i]}"; text_safe "${R_title[i]}"; printf '\n  Found: '
+            text_safe "${R_observed[i]}"; printf '\n  Next: '; text_safe "${R_remediation[i]}"; printf '\n'
+        done
+    done
+    if (( unknowns > 0 )); then printf '\nUse audit without --brief to inspect the %d unknown results.\n' "$unknowns"; fi
+}
 render_text() {
     local i key value
     printf 'SentryBash %s | profile: %s | root: ' "$VERSION" "$profile"; text_safe "$SB_ROOT"; printf '\n'

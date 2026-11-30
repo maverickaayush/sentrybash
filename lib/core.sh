@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-VERSION=0.3.0
+VERSION=0.4.0
 # State/config paths are data; configuration is never executed as shell code.
 SB_ROOT=/
 SB_STATE=/var/lib/sentrybash
