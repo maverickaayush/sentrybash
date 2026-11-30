@@ -70,3 +70,22 @@ assert 'SB-CRED-001' in found.stdout
 assert run('list', '--search', '*').returncode == 2
 assert run('list', '--severity', 'urgent').returncode == 2
 print('PASS: combined catalogue filters, case folding, literal search and bad input')
+
+with tempfile.TemporaryDirectory() as tmp:
+    base = pathlib.Path(tmp)
+    root = base / 'host'
+    root.mkdir()
+    state = base / 'state'
+    args = ['audit', '--brief', '--category', 'accounts', '--record',
+            '--root', root, '--state-dir', state]
+    assert 'Audit recorded:' in run(*args).stderr
+    previous = (state / 'audit.last').read_bytes()
+    shim = base / 'sync'
+    shim.write_text('#!/bin/sh\ncase "$2" in */status.tsv) exit 1;; esac\nexec /usr/bin/sync "$@"\n')
+    shim.chmod(0o755)
+    failed = subprocess.run([cli, *args], capture_output=True, text=True,
+                            env=dict(os.environ, PATH=str(base) + ':' + os.environ['PATH']))
+    assert failed.returncode == 2 and 'Cannot persist audit evidence' in failed.stderr
+    assert (state / 'audit.last').read_bytes() == previous
+    assert len(list((state / 'audits').iterdir())) == 1
+print('PASS: interrupted recording preserves the previous visible audit and latest pointer')

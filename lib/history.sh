@@ -1,10 +1,12 @@
 # shellcheck shell=bash
-record_audit() {
+record_audit() (
     private_directory "$SB_STATE" yes
     lock_store "$SB_STATE"
     private_directory "$SB_STATE/audits" yes
-    local dir encoded timestamp
-    dir=$(mktemp -d -- "$SB_STATE/audits/audit-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX") || die 'Cannot prepare audit history'
+    local dir encoded timestamp audit_id
+    dir=$(mktemp -d -- "$SB_STATE/audits/.pending-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX") || die 'Cannot prepare audit history'
+    trap 'rm -rf -- "$dir"' EXIT
+    audit_id=audit-${dir##*/.pending-}
     encoded=$(printf '%s' "$SB_ROOT" | base64 -w0); timestamp=$(now_epoch)
     render_json > "$dir/report.json"
     render_html > "$dir/report.html"
@@ -15,10 +17,13 @@ record_audit() {
     atomic_text "$dir/scope" "$VERSION"$'\t'"$encoded"$'\t'"$profile"$'\t'"${category_filter:-all}"
     atomic_text "$dir/summary" "$timestamp"$'\t'"$encoded"$'\t'"$profile"$'\t'"$score"$'\t'"$unknowns"$'\t'"$waived"
     sync -- "$dir/status.tsv" "$dir/report.json" "$dir/report.html" "$dir" || die 'Cannot persist audit evidence'
-    atomic_text "$SB_STATE/audit.last" "${dir##*/}"
+    mv -T -- "$dir" "$SB_STATE/audits/$audit_id" || die 'Cannot publish audit recording'
+    trap - EXIT
+    sync -- "$SB_STATE/audits" || die 'Cannot persist audit directory'
+    atomic_text "$SB_STATE/audit.last" "$audit_id"
     unlock_store
-    printf 'Audit recorded: %s\n' "${dir##*/}" >&2
-}
+    printf 'Audit recorded: %s\n' "$audit_id" >&2
+)
 audit_history_command() {
     local dir timestamp encoded saved_profile saved_score saved_unknown saved_waived extra root
     if [[ ! -e $SB_STATE ]]; then echo 'No audit history.'; return; fi
