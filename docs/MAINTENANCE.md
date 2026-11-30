@@ -1,0 +1,35 @@
+# Verify a maintenance change
+
+Choose a category that the maintenance affects. For a kernel configuration change, record an audit before applying the change.
+
+```bash
+sentrybash audit --category kernel --brief --record
+```
+
+Save the audit ID printed on standard error. After the maintenance window, repeat the command with the same root, version, category and profile. A brief report includes the next action for each failing check. An audit can return 2 when evidence is unavailable and still save a recording. Confirm that it printed an audit ID before continuing.
+
+```bash
+sentrybash history --audits
+sentrybash compare "$BEFORE_ID" latest --fail-on-regression
+```
+
+Set BEFORE_ID to the first recording's ID. The comparison prints each changed control and its old and new status. A gate exit of 1 means a control started failing or lost its previous passing evidence. Investigate individual controls with `sentrybash explain CHECK-ID`.
+
+## Hand the results to another operator
+
+Use a new destination directory. Select the specific audit ID if another operator could create a newer recording while preparing the handoff.
+
+```bash
+sentrybash evidence ./maintenance-review --audit "$AFTER_ID" --sign-key "$SIGNING_KEY"
+```
+
+Transfer the directory. The recipient verifies the manifest signature against a previously trusted public key, then checks the files listed in the manifest. Set ALLOWED_SIGNERS to the absolute path of the recipient's OpenSSH allowed-signers file and SIGNER to the identity listed there.
+
+```bash
+cd maintenance-review
+ssh-keygen -Y verify -f "$ALLOWED_SIGNERS" -I "$SIGNER" \
+  -n sentrybash-evidence -s SHA256SUMS.sig < SHA256SUMS &&
+sha256sum -c SHA256SUMS
+```
+
+Open report.html to review evidence or import report.json into a local workflow. An unsigned export also supports checksum verification for accidental corruption.

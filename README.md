@@ -112,3 +112,5 @@ Run the first command before and after maintenance using the same root, profile 
 ```
 
 Set BEFORE_ID to the ID from the first recording. The comparison gate exits 1 for newly failing controls or passing controls that lost evidence. Incompatible recordings exit 2. Older recordings remain exportable. Add `--sign-key FILE` to sign the packet manifest with OpenSSH. Recipients can verify its signature using their trusted allowed-signers file and the namespace `sentrybash-evidence`.
+
+[Walk through a signed maintenance handoff](docs/MAINTENANCE.md).
