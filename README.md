@@ -20,6 +20,8 @@ cd /home/aayush-yadav/sentrybash
 
 Use root only when evidence requires it. Missing privileges, unavailable service managers and controls requiring human review are `UNKNOWN`; they never earn passing points. A full audit commonly exits **2** in this development release because some controls still require manual verification. CI can select an automated category or document expiring waivers. A score is evidence about the selected checks, not a comprehensive security rating or certification.
 
+From the source checkout, run `bash examples/maintenance.sh` to try the entire before/after workflow without root. The example creates a temporary filesystem, records a change, compares both audits and verifies the exported evidence.
+
 ## Implemented
 
 - 143 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time, patching, containers and credentials. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
@@ -104,10 +106,11 @@ Project scope and remaining gates: [implementation plan](docs/PLAN.md). Threat m
 Run the first command before and after maintenance using the same root, profile and category. Each recording prints its audit ID.
 
 ```bash
-./sentrybash.sh audit --brief --record
-./sentrybash.sh history --audits
-./sentrybash.sh compare "$BEFORE_ID" latest --fail-on-regression
-./sentrybash.sh evidence ./handoff --audit latest
+STATE_DIR="$HOME/.sentrybash-state"
+./sentrybash.sh audit --brief --record --state-dir "$STATE_DIR"
+./sentrybash.sh history --audits --state-dir "$STATE_DIR"
+./sentrybash.sh compare "$BEFORE_ID" latest --fail-on-regression --state-dir "$STATE_DIR"
+./sentrybash.sh evidence ./handoff --audit latest --state-dir "$STATE_DIR"
 ./sentrybash.sh verify-evidence ./handoff
 ```
 
