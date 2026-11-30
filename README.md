@@ -1,6 +1,6 @@
 # SentryBash
 
-A local-first Linux security copilot written in Bash 5. Development release **0.2.0**.
+A local-first Linux security copilot written in Bash 5. Development release **0.3.0**.
 
 Audit a host, inspect evidence, track critical-file drift, export reports and apply a limited reversible file fix. There is no account, telemetry, server or runtime Python dependency. Network access is used only by explicitly enabled alert channels.
 
@@ -9,6 +9,7 @@ Audit a host, inspect evidence, track critical-file drift, export reports and ap
 ```bash
 cd /home/aayush-yadav/sentrybash
 ./sentrybash.sh doctor
+./sentrybash.sh list --category credentials
 ./sentrybash.sh audit
 ./sentrybash.sh audit --json
 ./sentrybash.sh audit --category kernel --fail-under 80
@@ -20,7 +21,7 @@ Use root only when evidence requires it. Missing privileges, unavailable service
 
 ## Implemented
 
-- 40 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time and patching. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
+- 143 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time, patching, containers and credentials. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
 - Server/lab severity weights, per-category scores, grades and CI thresholds.
 - Terminal, JSON, JUnit XML, Markdown and self-contained HTML reports.
 - Explain, expiring waivers and explicit opt-in audit history.
@@ -31,6 +32,8 @@ Use root only when evidence requires it. Missing privileges, unavailable service
 - Deterministic standalone script builder, `.deb`, manual, completion, disabled systemd timer/service templates and four-distribution CI configuration.
 
 SSH/firewall remediation and their 120-second auto-revert guard are **not implemented**. Neither are the full live-state baseline, authentication/CPU/memory collectors, daily digest, heartbeat, fleet mode or signed reports. Benchmark control mappings remain unverified. Do not treat this development release as production-ready hardening or compliance tooling.
+
+Optional software and missing files can return UNKNOWN. Use category scores to interpret results on hosts with different roles. File checks inspect metadata only. The overall score weights each check individually, so the larger permissions inventory contributes more than smaller categories.
 
 ## Reversible file changes
 
@@ -91,6 +94,6 @@ bash packaging/build-deb.sh
 
 The test suite uses fixtures, fake transports and temporary stores. It never hardens the host or sends real alerts. The matrix targets Debian 12/13 and Ubuntu 22.04/24.04. Container tests validate CLI/file behavior, not real systemd operation or SSH reconnect safety.
 
-To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.2.0_all.deb`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
+To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.3.0_all.deb`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
 
 Project scope and remaining gates: [implementation plan](docs/PLAN.md). Threat model and security limitations: [SECURITY.md](SECURITY.md). Source concept: [docs/concept.txt](docs/concept.txt).

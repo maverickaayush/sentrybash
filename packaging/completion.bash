@@ -3,9 +3,10 @@ _sentrybash_complete() {
     local current=${COMP_WORDS[COMP_CWORD]}
     local words=''
     if (( COMP_CWORD == 1 )); then
-        words='audit explain waive harden undo history baseline drift watch events report doctor help --version'
+        words='audit list explain waive harden undo history baseline drift watch events report doctor help --version'
     else
         case ${COMP_WORDS[1]} in
+            list) words='--category' ;;
             audit) words='--profile --category --root --json --junit --markdown --html --fail-under --config-dir --record --state-dir' ;;
             harden) words='--dry-run --yes --only --root --profile --state-dir' ;;
             waive) words='list --reason --until --remove --config-dir' ;;

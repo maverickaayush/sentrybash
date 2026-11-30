@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-VERSION=0.2.0
+VERSION=0.3.0
 # State/config paths are data; configuration is never executed as shell code.
 SB_ROOT=/
 SB_STATE=/var/lib/sentrybash
@@ -90,7 +90,10 @@ secret_file_policy() {
 read_setting() {
     local path=$1 value
     if ! target_file "$path" || [[ ! -f $TARGET ]] || ! { IFS= read -r value < "$TARGET"; } 2>/dev/null; then unknown 'setting unavailable'; return; fi
-    if [[ $value == "$2" ]]; then pass "$path=$value"; else fail "$path=$value"; fi
+    if [[ ${3:-exact} == minimum ]]; then
+        [[ $value =~ ^[0-9]{1,9}$ ]] || { unknown 'invalid numeric setting'; return; }
+        if (( 10#$value >= $2 )); then pass "$path=$value"; else fail "$path=$value"; fi
+    elif [[ $value == "$2" ]]; then pass "$path=$value"; else fail "$path=$value"; fi
 }
 probe_exec() {
     # Stock GNU timeout bounds external evidence probes, including blocked FIFOs.

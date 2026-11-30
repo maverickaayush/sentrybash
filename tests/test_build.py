@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as temp:
     modular=run(ROOT/'sentrybash.sh',*args);bundled=run(entry,*args)
     assert modular.returncode==bundled.returncode==2
     assert json.loads(modular.stdout)==json.loads(bundled.stdout)
-    assert len(json.loads(bundled.stdout)['checks'])==40
+    assert len(json.loads(bundled.stdout)['checks'])==143
     assert run(entry,'explain','SB-SSH-004').stdout==run(ROOT/'sentrybash.sh','explain','SB-SSH-004').stdout
     assert run(entry,'doctor','--expected-sha256',hashlib.sha256(first).hexdigest()).returncode==0
     # Demonstrate deployment outside the source tree and transaction support.

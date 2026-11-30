@@ -7,6 +7,7 @@ SentryBash — local-first Linux security copilot (development)
         [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
   waive CHECK-ID --reason TEXT --until YYYY-MM-DD [--config-dir DIRECTORY]
   waive list | CHECK-ID --remove [--config-dir DIRECTORY]
+  list [--category CATEGORY]
   explain CHECK-ID
   harden [--dry-run] [--yes] [--only ID,ID] [--root DIRECTORY] [--state-dir DIRECTORY]
   undo TXN-ID|--last [--state-dir DIRECTORY]
@@ -52,6 +53,20 @@ main() {
             done
             (( missing == 0 )) || return 2
             echo 'Checksum validates only the supplied entry point; signed releases and lockout-safe remediation are not yet available.'
+            return ;;
+        list)
+            if (( $# )); then
+                [[ $# == 2 && $1 == --category && -n $2 ]] || die 'Usage: list [--category CATEGORY]'
+                category_filter=$2
+            fi
+            local listed=0
+            while IFS= read -r file; do
+                load_check "$file"
+                [[ -z $category_filter || $category == "$category_filter" ]] || continue
+                printf '%-14s %-12s %-8s %s\n' "$id" "$category" "$severity" "$title"
+                listed=$((listed+1))
+            done < <(check_files)
+            (( listed > 0 )) || die 'No checks in this category'
             return ;;
         explain)
             (( $# == 1 )) || die 'explain requires one check ID'
@@ -104,7 +119,7 @@ main() {
         esac
     done
     [[ $profile == server || $profile == lab ]] || die 'Profile must be server or lab'
-    [[ -z $category_filter || $category_filter =~ ^(accounts|cron|firewall|kernel|logs|patching|permissions|services|ssh|time)$ ]] || die 'Unknown category'
+    [[ -z $category_filter || $category_filter =~ ^(accounts|cron|firewall|kernel|logs|patching|permissions|services|ssh|time|containers|credentials)$ ]] || die 'Unknown category'
     [[ -z $threshold || $threshold =~ ^(0|[1-9][0-9]?|100)$ ]] || die 'Threshold must be an integer from 0 to 100'
     if [[ $format == html && $output != - && $output == -* ]]; then die 'HTML output path cannot begin with a dash; use ./path'; fi
     if [[ -e $SB_CONFIG || -L $SB_CONFIG ]]; then private_directory "$SB_CONFIG"; fi
