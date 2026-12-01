@@ -65,7 +65,7 @@ review_command() (
     else
         printf 'null\n' > "$temp/policy.json"
     fi
-    local i now captured stamp
+    local i now captured stamp comparison
     now=$(date +%s)
     for i in "${!labels[@]}"; do
         label=${labels[i]}; path=${packets[i]}; snapshot=$temp/packet-$i
@@ -86,22 +86,25 @@ review_command() (
             captured=$(date -u -d "${stamp:0:4}-${stamp:4:2}-${stamp:6:2} ${stamp:9:2}:${stamp:11:2}:${stamp:13:2}" +%s) || die "Invalid audit timestamp for $label"
             (( captured <= now && now-captured <= max_hours*3600 )) || die "Evidence for $label falls outside the requested time window"
         fi
+        comparison=yes
         if [[ ! -e $snapshot/changes.json ]]; then
+            comparison=no
             [[ $gate == no ]] || die "Export $label with evidence --before ID to use the regression gate"
             printf 'null\n' > "$snapshot/changes.json"
             printf 'null\n' > "$snapshot/before.json"
         fi
-        jq -ces --arg host "$label" --arg audit "$audit_id" \
+        jq -ces --arg host "$label" --arg audit "$audit_id" --arg comparison "$comparison" \
             --slurpfile delta "$snapshot/changes.json" --slurpfile prior "$snapshot/before.json" '
             def valid_report:
                 (.checks|type)=="array" and (.checks|length)>0 and
                 (.profile=="server" or .profile=="lab") and
+                (.version|type)=="string" and (.root|type)=="string" and
                 all(.checks[]; (.id|test("^SB-[A-Z]+-[0-9]{3}$")) and
                     (.status as $s | ["PASS","FAIL","UNKNOWN","WAIVED"]|index($s)!=null)) and
                 (([.checks[].id]|unique|length)==(.checks|length));
             if length!=1 or (.[0]|valid_report|not) then error("invalid audit report") else .[0] end |
             if ($delta|length)!=1 or ($prior|length)!=1 then error("invalid change packet") else . end |
-            (if $prior[0]==null and $delta[0]==null then null else
+            (if $comparison=="no" then null else
                 if ($prior[0]|valid_report|not) or ($delta[0].after!=$audit) or
                    ($prior[0].profile!=.profile) or ($prior[0].root!=.root) or
                    ($prior[0].version!=.version) or
