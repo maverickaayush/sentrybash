@@ -31,7 +31,18 @@ breaks=none
 audit() {{ {status} '<observed & text>'; }}
 ''')
     data=json.loads(run(root,'audit','--json').stdout)
+    assert data['categories']['accounts']['score']==33
     assert data['score']==33
+    metrics = run(root,'audit','--prometheus','-')
+    assert metrics.returncode == 2
+    assert 'sentrybash_audit_score{profile="server"} 33' in metrics.stdout
+    assert 'sentrybash_category_score{profile="server",category="accounts"} 33' in metrics.stdout
+    for label,value in [('PASS',1),('FAIL',1),('UNKNOWN',1),('WAIVED',0)]:
+        assert f'sentrybash_audit_checks{{profile="server",status="{label}"}} {value}' in metrics.stdout
+    assert '<observed' not in metrics.stdout and str(root) not in metrics.stdout
+    prom_file = pathlib.Path(temp)/'audit.prom'
+    assert run(root,'audit','--prometheus',prom_file).returncode==2
+    assert prom_file.read_text()==metrics.stdout
     r=run(root,'audit','--junit')
     assert r.returncode==2
     xml=ET.fromstring(r.stdout)

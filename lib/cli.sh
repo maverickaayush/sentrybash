@@ -3,7 +3,7 @@ usage() {
     cat <<'HELP'
 SentryBash — local-first Linux security copilot (development)
   audit [--profile server|lab] [--category CATEGORY|--only ID,ID] [--root DIRECTORY]
-        [--brief|--json|--junit|--markdown|--html FILE] [--fail-under 0..100]
+        [--brief|--json|--junit|--markdown|--html FILE|--prometheus FILE] [--fail-under 0..100]
         [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
   waive CHECK-ID --reason TEXT --until YYYY-MM-DD [--config-dir DIRECTORY]
   waive list | CHECK-ID --remove [--config-dir DIRECTORY]
@@ -131,7 +131,7 @@ main() {
     local format_set=0
     while (( $# )); do
         case $1 in
-            --profile|--category|--only|--fail-under|--root|--html|--config-dir|--state-dir)
+            --profile|--category|--only|--fail-under|--root|--html|--prometheus|--config-dir|--state-dir)
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
                 case $1 in
                     --state-dir) SB_STATE=$2 ;;
@@ -145,7 +145,7 @@ main() {
                         for id in "${items[@]}"; do requested[$id]=1; done ;;
                     --profile) profile=$2 ;; --category) category_filter=$2 ;; --fail-under) threshold=$2 ;;
                     --root) [[ -d $2 ]] || die 'Root directory does not exist'; SB_ROOT=$(realpath -e -- "$2") ;;
-                    --html) (( format_set == 0 )) || die 'Select one output format'; format=html; output=$2; format_set=1 ;;
+                    --html|--prometheus) (( format_set == 0 )) || die 'Select one output format'; format=${1#--}; output=$2; format_set=1 ;;
                 esac
                 shift 2 ;;
             --record) record=yes; shift ;;
@@ -158,7 +158,7 @@ main() {
     [[ $profile == server || $profile == lab ]] || die 'Profile must be server or lab'
     [[ -z $category_filter || $category_filter =~ ^(accounts|cron|firewall|kernel|logs|patching|permissions|services|ssh|time|containers|credentials|mounts)$ ]] || die 'Unknown category'
     [[ -z $threshold || $threshold =~ ^(0|[1-9][0-9]?|100)$ ]] || die 'Threshold must be an integer from 0 to 100'
-    if [[ $format == html && $output != - && $output == -* ]]; then die 'HTML output path cannot begin with a dash; use ./path'; fi
+    if [[ $output != - && $output == -* ]]; then die 'Report output path cannot begin with a dash; use ./path'; fi
     if [[ -e $SB_CONFIG || -L $SB_CONFIG ]]; then private_directory "$SB_CONFIG"; fi
     [[ -z $category_filter || -z $selected ]] || die 'Select either a category or specific check IDs'
     run_audit

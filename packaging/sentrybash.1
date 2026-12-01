@@ -106,3 +106,6 @@ OpenSSH signature as well.
 For a change affecting specific controls, audit --only ID,ID runs exactly
 those catalogue checks. Reordering or repeating the same IDs preserves
 comparison compatibility. Unknown IDs cause a usage error.
+.PP
+audit --prometheus FILE writes a private, atomic snapshot of aggregate
+scores and status counts in Prometheus text format. Use - for stdout.

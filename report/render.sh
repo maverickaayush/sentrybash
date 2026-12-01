@@ -1,4 +1,8 @@
 # shellcheck shell=bash
+category_score() {
+    local applicable=${CAT_TOTAL[$1]} passing=${CAT_PASS[$1]}
+    if (( applicable > 0 )); then printf '%d' "$((100*passing/applicable))"; else printf 'null'; fi
+}
 render_json() {
     local i key sep='' field value
     printf '{"version":'; json_string "$VERSION"
@@ -18,11 +22,28 @@ render_json() {
     printf '],"categories":{'; sep=''
     for key in "${!CAT_TOTAL[@]}"; do
         printf '%s' "$sep"; json_string "$key"
-        value=null
-        if (( CAT_TOTAL[key] > 0 )); then value=$((100*CAT_PASS[key]/CAT_TOTAL[key])); fi
+        value=$(category_score "$key")
         printf ':{"score":%s}' "$value"; sep=,
     done
     printf '}}\n'
+}
+render_prometheus() {
+    local status category score_value=$score
+    local -A statuses=()
+    for status in "${R_status[@]}"; do statuses[$status]=$(( ${statuses[$status]:-0} + 1 )); done
+    [[ $score_value != null ]] || score_value=NaN
+    printf '# HELP sentrybash_audit_score Weighted audit score from 0 to 100.\n# TYPE sentrybash_audit_score gauge\n'
+    printf 'sentrybash_audit_score{profile="%s"} %s\n' "$profile" "$score_value"
+    printf '# HELP sentrybash_audit_checks Number of selected controls by result.\n# TYPE sentrybash_audit_checks gauge\n'
+    for status in PASS FAIL UNKNOWN WAIVED; do
+        printf 'sentrybash_audit_checks{profile="%s",status="%s"} %d\n' "$profile" "$status" "${statuses[$status]:-0}"
+    done
+    printf '# HELP sentrybash_category_score Weighted category score from 0 to 100.\n# TYPE sentrybash_category_score gauge\n'
+    for category in "${!CAT_TOTAL[@]}"; do
+        score_value=$(category_score "$category")
+        [[ $score_value != null ]] || score_value=NaN
+        printf 'sentrybash_category_score{profile="%s",category="%s"} %s\n' "$profile" "$category" "$score_value"
+    done
 }
 render_brief() {
     local i level failures=0 passes=0 noun=checks score_text="$score / 100"
@@ -54,8 +75,7 @@ render_text() {
     done
     printf 'Score: %s / 100 (%s) | checks: %d | unknown: %d | waived: %d\n' "$score" "$grade" "$count" "$unknowns" "$waived"
     for key in "${!CAT_TOTAL[@]}"; do
-        value=null
-        if (( CAT_TOTAL[key] > 0 )); then value=$((100*CAT_PASS[key]/CAT_TOTAL[key])); fi
+        value=$(category_score "$key")
         printf '  %-12s %s / 100\n' "$key" "$value"
     done
     if (( unknowns > 0 )); then printf 'Some checks need more evidence or manual review; see UNKNOWN rows above.\n'; fi
@@ -111,9 +131,12 @@ HTML
     printf '<h2>Score %s / 100 · Grade %s</h2><p>Profile: %s · Checks: %d · Unknown: %d · Waived: %d</p>\n' "$score" "$grade" "$profile" "$count" "$unknowns" "$waived"
     printf '<p>Root: '; xml_string "$SB_ROOT"; printf '</p><p>Local configuration evidence; this report does not certify compliance.</p>'
     for key in "${!CAT_TOTAL[@]}"; do
-        value=0
-        category_label='unavailable (all selected controls waived)'
-        if (( CAT_TOTAL[key] > 0 )); then value=$((100*CAT_PASS[key]/CAT_TOTAL[key])); category_label="$value / 100"; fi
+        value=$(category_score "$key")
+        if [[ $value == null ]]; then
+            value=0; category_label='unavailable (all selected controls waived)'
+        else
+            category_label="$value / 100"
+        fi
         printf '<p>'; xml_string "$key"; printf ': '; xml_string "$category_label"; printf '</p>' 
         printf '<svg viewBox="0 0 100 3" role="img" aria-label="'; xml_string "$key score $category_label"; printf '"><rect width="100" height="3" fill="#d9e3e7"/><rect width="%d" height="3" fill="#167057"/></svg>' "$value"
     done

@@ -7,7 +7,7 @@ _sentrybash_complete() {
     else
         case ${COMP_WORDS[1]} in
             list) words='--categories --category --severity --search' ;;
-            audit) words='--only --brief --profile --category --root --json --junit --markdown --html --fail-under --config-dir --record --state-dir' ;;
+            audit) words='--only --brief --profile --category --root --json --junit --markdown --prometheus --html --fail-under --config-dir --record --state-dir' ;;
             harden) words='--dry-run --yes --only --root --profile --state-dir' ;;
             waive) words='list --reason --until --remove --config-dir' ;;
             baseline) words='create show --replace --root --state-dir' ;;

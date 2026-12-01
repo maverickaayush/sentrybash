@@ -84,3 +84,9 @@ An attacker who controls both the log and local anchor can forge a chain. Export
 `dist/SHA256SUMS` covers the standalone script. Obtain the expected checksum through an independent trusted channel, then use `sentrybash doctor --expected-sha256 HEX`. This validates the entry-point bytes only; for modular source it does not validate libraries. For a standalone build all bundled code is in that entry point. A checksum distributed beside a compromised file is not a signature. Signed releases remain planned.
 
 Event append currently verifies the full chain each time, so cost grows linearly with retained events. Rotation/checkpoints remain required before sustained large logs.
+
+## Prometheus textfile export
+
+Run `sentrybash audit --prometheus /path/to/sentrybash.prom` to atomically replace a snapshot, or use `--prometheus -` for standard output. The textfile contains the weighted score, per-category scores, and the number of controls in each result state. A fully waived scope has a score of NaN. An audit with UNKNOWN evidence still writes its metrics and returns 2. Invalid arguments leave the previous snapshot intact.
+
+Select one consistent audit scope per collector. Run the export as an account whose private output the collector can read, such as the collector account itself. A dedicated node_exporter textfile directory can collect the snapshot. SentryBash opens no listening port. [node_exporter textfile collector](https://github.com/prometheus/node_exporter#textfile-collector)
