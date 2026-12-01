@@ -15,7 +15,8 @@ SentryBash — local-first Linux security copilot (development)
   evidence DIRECTORY [--before ID] [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
   verify-evidence DIRECTORY [--allowed-signers FILE --identity NAME]
   review --host LABEL PACKET [--host LABEL PACKET ...] [--json] [--fail-on-regression]
-         [--allowed-signers FILE --identity NAME]
+         [--allowed-signers FILE --identity NAME] [--max-age-hours N] [--require-same-scope]
+         Use --inventory FILE --packets DIRECTORY in place of --host arguments.
   compare BEFORE-ID AFTER-ID|latest [--json] [--fail-on-regression] [--state-dir DIRECTORY]
   report [--audit ID] [--json|--html FILE] [--state-dir DIRECTORY]
   baseline create|show [--replace] [--root DIRECTORY] [--state-dir DIRECTORY]

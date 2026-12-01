@@ -26,3 +26,15 @@ The review lists selected, failed, unknown and waived checks per host. It groups
 Use `--json` for pipelines. With the regression gate enabled, every supplied packet must contain a comparison. A single-snapshot packet can participate in an inventory review and reports regression information as unavailable. Invalid packets prevent publication of a partial review. For groups with distinct signer trust policies, run separate signed reviews.
 
 The review covers exactly the host labels supplied to it. Counts from different check selections are shown per host. An operator can see which checks failed on several hosts without interpreting a fleet-wide blended score.
+
+## Check the expected rollout group
+
+Keep one expected host label per line in a versioned inventory. Blank lines and lines beginning with # are ignored. Place each packet in a subdirectory with its host label. The following command requires a packet for every listed host. It also checks that the recordings fall within 24 hours of the review machine's UTC clock and that each host used the same SentryBash version, profile and control IDs.
+
+```bash
+sentrybash review --inventory ./production-hosts.txt --packets ./packets \
+  --require-same-scope --max-age-hours 24 --fail-on-regression \
+  --allowed-signers ./allowed_signers --identity release-team --json
+```
+
+Freshness uses the timestamp in the signed audit ID. It depends on the clock of the machine that recorded the audit. Additional packet directories outside the inventory are ignored. Run `bash examples/rollout.sh` for a disposable two-host release decision that uses a temporary signing key.

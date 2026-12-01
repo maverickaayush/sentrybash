@@ -1,16 +1,31 @@
 # shellcheck shell=bash
 review_command() (
     local format=text gate=no allowed='' identity='' label path temp snapshot file audit_id
+    local inventory='' packet_dir='' max_hours='' same_scope=no
     local -a labels=() packets=() verify_args=()
     local -A seen=()
+    add_host() {
+        local name=$1 packet=$2
+        [[ $name =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$ ]] || die 'Use a host label of 1 to 64 letters, digits, periods, underscores or hyphens'
+        [[ ! -v seen[$name] ]] || die "Duplicate host label: $name"
+        seen[$name]=1; labels+=("$name"); packets+=("$packet")
+    }
     while (( $# )); do
         case $1 in
             --host)
                 (( $# >= 3 )) || die 'Use --host LABEL PACKET_DIRECTORY'
-                label=$2
-                [[ $label =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$ ]] || die 'Use a host label of 1 to 64 letters, digits, periods, underscores or hyphens'
-                [[ ! -v seen[$label] ]] || die "Duplicate host label: $label"
-                seen[$label]=1; labels+=("$label"); packets+=("$3"); shift 3 ;;
+                add_host "$2" "$3"; shift 3 ;;
+            --inventory|--packets|--max-age-hours)
+                (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
+                case $1 in
+                    --inventory) inventory=$2 ;;
+                    --packets) packet_dir=$2 ;;
+                    --max-age-hours)
+                        [[ $2 =~ ^[1-9][0-9]{0,8}$ ]] || die 'Use a positive integer for --max-age-hours'
+                        max_hours=$2 ;;
+                esac
+                shift 2 ;;
+            --require-same-scope) same_scope=yes; shift ;;
             --allowed-signers|--identity)
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
                 if [[ $1 == --allowed-signers ]]; then allowed=$2; else identity=$2; fi
@@ -20,6 +35,14 @@ review_command() (
             *) die "Unknown review option: $1" ;;
         esac
     done
+    if [[ -n $inventory || -n $packet_dir ]]; then
+        [[ -f $inventory && -r $inventory && -d $packet_dir ]] || die 'Supply --inventory FILE and --packets DIRECTORY together'
+        (( ${#labels[@]} == 0 )) || die 'Choose an inventory or explicit --host arguments'
+        while IFS= read -r label || [[ -n $label ]]; do
+            label=${label%$'\r'}
+            [[ -z $label || $label == \#* ]] || add_host "$label" "$packet_dir/$label"
+        done < "$inventory"
+    fi
     (( ${#labels[@]} )) || die 'Supply at least one --host LABEL PACKET_DIRECTORY'
     if [[ -n $allowed || -n $identity ]]; then
         [[ -n $allowed && -n $identity ]] || die 'Supply both --allowed-signers and --identity'
@@ -28,7 +51,8 @@ review_command() (
     need jq
     temp=$(mktemp -d) || die 'Cannot stage review'
     trap 'rm -rf -- "$temp"' EXIT
-    local i
+    local i now captured stamp
+    now=$(date +%s)
     for i in "${!labels[@]}"; do
         label=${labels[i]}; path=${packets[i]}; snapshot=$temp/packet-$i
         [[ -d $path ]] || die "Cannot open packet for $label"
@@ -42,6 +66,11 @@ review_command() (
         verify_evidence_command "$snapshot" "${verify_args[@]}" >/dev/null || die "Evidence verification failed for $label"
         IFS= read -r audit_id < "$snapshot/audit-id.txt"
         [[ $audit_id =~ ^audit-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]{8}$ ]] || die "Invalid audit ID for $label"
+        if [[ -n $max_hours ]]; then
+            stamp=${audit_id#audit-}
+            captured=$(date -u -d "${stamp:0:4}-${stamp:4:2}-${stamp:6:2} ${stamp:9:2}:${stamp:11:2}:${stamp:13:2}" +%s) || die "Invalid audit timestamp for $label"
+            (( captured <= now && now-captured <= max_hours*3600 )) || die "Evidence for $label falls outside the requested time window"
+        fi
         if [[ ! -e $snapshot/changes.json ]]; then
             [[ $gate == no ]] || die "Export $label with evidence --before ID to use the regression gate"
             printf 'null\n' > "$snapshot/changes.json"
@@ -69,14 +98,17 @@ review_command() (
                 if $delta[0].newly_failing!=$failed or $delta[0].lost_passing_evidence!=$lost
                 then error("inconsistent regression counts") else $failed+$lost end
              end) as $regressions |
-            {host:$host, audit:$audit, profile, selected:(.checks|length),
+            {host:$host, audit:$audit, profile, version, ids:([.checks[].id]|sort), selected:(.checks|length),
              statuses:(reduce .checks[].status as $s ({PASS:0,FAIL:0,UNKNOWN:0,WAIVED:0}; .[$s]+=1)),
              failing:[.checks[]|select(.status=="FAIL")|.id],
              regressions:$regressions}
         ' "$snapshot/report.json" >> "$temp/rows" || die "Invalid report for $label"
     done
-    jq -s --arg identity "$identity" '
+    jq -s --arg identity "$identity" --arg scope "$same_scope" '
         if (map(.audit)|unique|length)!=length then error("same audit assigned to multiple hosts") else . end |
+        if $scope=="yes" and (map([.version,.profile,.ids])|unique|length)!=1
+        then error("hosts have different versions, profiles or check selections") else . end |
+        map(del(.ids)) |
         {verified_identity:(if $identity=="" then null else $identity end),
          hosts:sort_by(.host), failing_controls:([.[] as $h|$h.failing[]|{id:.,host:$h.host}]
              |group_by(.id)|map({id:.[0].id,hosts:(map(.host)|sort)})
@@ -86,7 +118,7 @@ review_command() (
         jq -r '
             "Host review ("+(.hosts|length|tostring)+" packets)",
             (if .verified_identity==null then "Checksums verified. Signer identity unchecked." else "Verified signer: "+.verified_identity end),
-            (.hosts[]|"\(.host)  \(.selected) checks  \(.statuses.FAIL) failed  \(.statuses.UNKNOWN) unknown  \(.statuses.WAIVED) waived  regressions=\(.regressions // "unavailable")"),
+            (.hosts[]|"\(.host)  selected=\(.selected)  \(.statuses.FAIL) failed  \(.statuses.UNKNOWN) unknown  \(.statuses.WAIVED) waived  regressions=\(.regressions // "unavailable")"),
             (if (.failing_controls|length)>0 then "Failing controls by affected host count",
                 (.failing_controls[]|"\(.id)  \(.hosts|length)  \(.hosts|join(", "))") else empty end)
         ' "$temp/review.json"

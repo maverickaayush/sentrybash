@@ -116,3 +116,8 @@ each packet requires a comparison. Exit 1 indicates new failures or lost
 passing evidence. Exit 2 indicates an incomplete review. Use --allowed-signers
 FILE and --identity NAME together to require signature verification. The
 reviewing machine requires jq.
+.PP
+Use --inventory FILE --packets DIRECTORY to require a packet for each
+listed host. --require-same-scope checks the version, profile and control
+selection across packets. --max-age-hours N limits the age of recordings
+and rejects future timestamps.

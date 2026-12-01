@@ -1,4 +1,5 @@
 """Exercise an operations-team review using two real packet exports."""
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -46,6 +47,27 @@ with tempfile.TemporaryDirectory() as tmp:
     run('evidence',plain,'--state-dir',state)
     assert json.loads(run('review','--host','older',plain,'--json'))['hosts'][0]['regressions'] is None
     assert run('review','--host','older',plain,'--fail-on-regression',expected=2) == ''
+    directory = base / 'release'
+    directory.mkdir()
+    for host, packet in packets.items():
+        (directory/host).symlink_to(packet, target_is_directory=True)
+    inventory = base / 'hosts'
+    inventory.write_bytes(b'# staging\r\nworker\r\nweb')
+    cohort = ['--inventory',inventory,'--packets',directory,'--require-same-scope','--max-age-hours','1']
+    assert json.loads(run('review',*cohort,'--json'))['hosts'] == result['hosts']
+    inventory.write_text('worker\nmissing\n')
+    assert run('review',*cohort,expected=2) == ''
+    inventory.write_text('../web\n')
+    assert run('review',*cohort,expected=2) == ''
+    run('audit','--only','SB-ACCT-001','--record','--root',root,'--state-dir',state,expected=2)
+    different = base / 'different'
+    run('evidence',different,'--state-dir',state)
+    assert run('review',*hosts,'--host','different',different,'--require-same-scope',expected=2) == ''
+    (plain/'audit-id.txt').write_text('audit-20000101T000000Z-abcdefgh\n')
+    names = ('audit-id.txt','report.html','report.json')
+    (plain/'SHA256SUMS').write_text(''.join(
+        hashlib.sha256((plain/name).read_bytes()).hexdigest()+'  '+name+'\n' for name in names))
+    assert run('review','--host','old',plain,'--max-age-hours','1',expected=2) == ''
     (packets['worker']/'report.json').write_text('{}')
     assert run('review',*hosts,'--json',expected=2) == ''
 print('PASS: signed multi-host review, shared findings, release gate and invalid packet rejection')

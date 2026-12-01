@@ -16,7 +16,7 @@ _sentrybash_complete() {
             events) words='append verify show --state-dir' ;;
             evidence) words='--before --audit --sign-key --state-dir' ;;
             verify-evidence) words="--allowed-signers --identity" ;;
-            review) words='--host --json --fail-on-regression --allowed-signers --identity' ;;
+            review) words='--inventory --packets --max-age-hours --require-same-scope --host --json --fail-on-regression --allowed-signers --identity' ;;
             compare) words='--json latest --fail-on-regression --state-dir' ;;
             report) words='--audit --json --html --state-dir' ;;
             doctor) words='--expected-sha256' ;;
