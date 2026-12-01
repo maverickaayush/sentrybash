@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
     trust.write_text('team ' + (base/'key.pub').read_text())
     identity = ['--allowed-signers', trust, '--identity', 'team']
     packets = {}
+    host_trust = base / 'host_signers'
     for host, first in [('web', '2'), ('worker','0')]:
         root = base / host
         state = base / (host+'-state')
@@ -32,10 +33,20 @@ with tempfile.TemporaryDirectory() as tmp:
         ctl.write_text('0\n')
         run('audit',*options)
         packet = base / (host+' packet')
-        run('evidence',packet,'--state-dir',state,'--before',before,'--sign-key',key)
+        local_key = base / (host+'-key')
+        subprocess.run(['ssh-keygen','-q','-t','ed25519','-N','','-f',local_key],check=True)
+        with host_trust.open('a') as f:
+            f.write(host+' '+(base/(host+'-key.pub')).read_text())
+        with trust.open('a') as f:
+            f.write('team '+(base/(host+'-key.pub')).read_text())
+        run('evidence',packet,'--state-dir',state,'--before',before,'--sign-key',local_key)
         packets[host] = packet
     hosts = ['--host','web',packets['web'],'--host','worker',packets['worker']]
     result = json.loads(run('review',*hosts,*identity,'--json','--fail-on-regression',expected=1))
+    by_host = ['--allowed-signers',host_trust,'--host-identities']
+    assert json.loads(run('review',*hosts,*by_host,'--json'))['verification'] == 'host'
+    assert run('review','--host','web',packets['worker'],*by_host,expected=2) == ''
+    assert run('review',*hosts,*by_host,'--identity','team',expected=2) == ''
     assert result['verified_identity'] == 'team'
     assert [h['regressions'] for h in result['hosts']] == [1,0]
     assert result['failing_controls'] == [{'id':'SB-KERN-003','hosts':['web','worker']}]

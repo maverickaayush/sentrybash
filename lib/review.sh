@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 review_command() (
     local format=text gate=no allowed='' identity='' label path temp snapshot file audit_id
-    local inventory='' packet_dir='' max_hours='' same_scope=no
+    local inventory='' packet_dir='' max_hours='' same_scope=no host_identities=no verification=checksum
     local -a labels=() packets=() verify_args=()
     local -A seen=()
     add_host() {
@@ -25,6 +25,7 @@ review_command() (
                         max_hours=$2 ;;
                 esac
                 shift 2 ;;
+            --host-identities) host_identities=yes; shift ;;
             --require-same-scope) same_scope=yes; shift ;;
             --allowed-signers|--identity)
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
@@ -44,8 +45,12 @@ review_command() (
         done < "$inventory"
     fi
     (( ${#labels[@]} )) || die 'Supply at least one --host LABEL PACKET_DIRECTORY'
-    if [[ -n $allowed || -n $identity ]]; then
+    if [[ $host_identities == yes ]]; then
+        [[ -n $allowed && -z $identity ]] || die 'Use --host-identities with --allowed-signers and without a shared --identity'
+        verification=host
+    elif [[ -n $allowed || -n $identity ]]; then
         [[ -n $allowed && -n $identity ]] || die 'Supply both --allowed-signers and --identity'
+        verification=shared
         verify_args=(--allowed-signers "$allowed" --identity "$identity")
     fi
     need jq
@@ -63,6 +68,7 @@ review_command() (
             [[ -f $path/$file && ! -L $path/$file ]] || die "Invalid $file for $label"
             cp -- "$path/$file" "$snapshot/$file" || die "Cannot stage $file for $label"
         done
+        if [[ $verification == host ]]; then verify_args=(--allowed-signers "$allowed" --identity "$label"); fi
         verify_evidence_command "$snapshot" "${verify_args[@]}" >/dev/null || die "Evidence verification failed for $label"
         IFS= read -r audit_id < "$snapshot/audit-id.txt"
         [[ $audit_id =~ ^audit-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]{8}$ ]] || die "Invalid audit ID for $label"
@@ -104,12 +110,12 @@ review_command() (
              regressions:$regressions}
         ' "$snapshot/report.json" >> "$temp/rows" || die "Invalid report for $label"
     done
-    jq -s --arg identity "$identity" --arg scope "$same_scope" '
+    jq -s --arg identity "$identity" --arg verification "$verification" --arg scope "$same_scope" '
         if (map(.audit)|unique|length)!=length then error("same audit assigned to multiple hosts") else . end |
         if $scope=="yes" and (map([.version,.profile,.ids])|unique|length)!=1
         then error("hosts have different versions, profiles or check selections") else . end |
         map(del(.ids)) |
-        {verified_identity:(if $identity=="" then null else $identity end),
+        {verification:$verification, verified_identity:(if $identity=="" then null else $identity end),
          hosts:sort_by(.host), failing_controls:([.[] as $h|$h.failing[]|{id:.,host:$h.host}]
              |group_by(.id)|map({id:.[0].id,hosts:(map(.host)|sort)})
              |sort_by([-(.hosts|length),.id]))}
@@ -117,7 +123,9 @@ review_command() (
     if [[ $format == json ]]; then cat -- "$temp/review.json"; else
         jq -r '
             "Host review ("+(.hosts|length|tostring)+" packets)",
-            (if .verified_identity==null then "Checksums verified. Signer identity unchecked." else "Verified signer: "+.verified_identity end),
+            (if .verification=="host" then "Verified a signer authorized for each host label."
+             elif .verification=="shared" then "Verified signer: "+.verified_identity
+             else "Checksums verified. Signer identity unchecked." end),
             (.hosts[]|"\(.host)  selected=\(.selected)  \(.statuses.FAIL) failed  \(.statuses.UNKNOWN) unknown  \(.statuses.WAIVED) waived  regressions=\(.regressions // "unavailable")"),
             (if (.failing_controls|length)>0 then "Failing controls by affected host count",
                 (.failing_controls[]|"\(.id)  \(.hosts|length)  \(.hosts|join(", "))") else empty end)

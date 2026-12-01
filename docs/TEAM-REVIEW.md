@@ -38,3 +38,7 @@ sentrybash review --inventory ./production-hosts.txt --packets ./packets \
 ```
 
 Freshness uses the timestamp in the signed audit ID. It depends on the clock of the machine that recorded the audit. Additional packet directories outside the inventory are ignored. Run `bash examples/rollout.sh` for a disposable two-host release decision that uses a temporary signing key.
+
+## Verify each host separately
+
+Give each host its own signing key and store its public key under that host's label in the review workstation's allowed-signers file. Replace `--identity release-team` with `--host-identities`. The review then verifies each packet against the identity matching its supplied host label. A packet signed only for worker-01 fails when submitted under web-01. Use distinct allowed keys for labels that must remain distinguishable.
