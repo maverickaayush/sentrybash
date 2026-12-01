@@ -37,6 +37,13 @@ jobs:
             -v "$PWD:/src:ro" -v /tmp/sentrybash-ci-root:/fixture:ro \
             sentrybash-test:${{ matrix.tag }} \
             bash -c './sentrybash.sh audit --root /fixture --only SB-ACCT-001 --fail-under 100 --json'
+          printf 'root:x:0:0:root:/root:/bin/bash\nsecond:x:0:0::/:/bin/bash\n' > /tmp/sentrybash-ci-root/etc/passwd
+          result=0
+          docker run --rm --network none --read-only --cap-drop ALL \
+            -v "$PWD:/src:ro" -v /tmp/sentrybash-ci-root:/fixture:ro \
+            sentrybash-test:${{ matrix.tag }} \
+            bash -c './sentrybash.sh audit --root /fixture --only SB-ACCT-001 --fail-under 100 --json' || result=$?
+          test "$result" -eq 1
       - name: Build package
         run: bash packaging/build-deb.sh
       - name: Test package installation
