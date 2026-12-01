@@ -1,6 +1,6 @@
 # Security status
 
-SentryBash 0.4.0 is development software. Do not run unreviewed check files as root. The modular catalogue is trusted executable Bash, not a plugin sandbox. The single-file build embeds that same code.
+SentryBash 0.5.0 is development software. Do not run unreviewed check files as root. The modular catalogue is trusted executable Bash, not a plugin sandbox. The single-file build embeds that same code.
 
 ## Threat model
 
