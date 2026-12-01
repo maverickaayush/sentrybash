@@ -53,7 +53,9 @@ with tempfile.TemporaryDirectory() as tmp:
     check = json.loads(run('audit','--policy',policy,'--root',root,'--json'))
     assert [r['id'] for r in check['checks']] == ['SB-KERN-003']
     policy.write_text('SB-KERN-003\nSB-ACCT-001')
-    assert run('review',*hosts,'--policy',policy,expected=2) == ''
+    mismatch = subprocess.run([CLI,'review',*hosts,'--policy',policy],text=True,capture_output=True)
+    assert mismatch.returncode == 2 and mismatch.stdout == ''
+    assert 'web (missing: SB-ACCT-001' in mismatch.stderr and 'worker (missing: SB-ACCT-001' in mismatch.stderr
     policy.write_text('SB-NOTREAL-999\n')
     assert run('audit','--policy',policy,'--root',root,expected=2) == ''
     for invalid in ('# empty\n','SB-KERN-003 SB-ACCT-001','touch file'):

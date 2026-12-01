@@ -131,11 +131,18 @@ review_command() (
     done
     jq -s --arg identity "$identity" --arg verification "$verification" --arg scope "$same_scope" --slurpfile policy "$temp/policy.json" \
         --arg gate "$gate" --argjson minimum "${min_coverage:-null}" '
-        if (map(.audit)|unique|length)!=length then error("same audit assigned to multiple hosts") else . end |
-        if $scope=="yes" and (map([.version,.profile,.ids])|unique|length)!=1
-        then error("hosts have different versions, profiles or check selections") else . end |
-        if $policy[0]!=null and any(.[]; .ids!=$policy[0])
-        then error("host selection differs from the required policy") else . end |
+        (group_by(.audit)|map(select(length>1)|map(.host)|join(", "))) as $duplicates |
+        if ($duplicates|length)>0 then error("same audit assigned to: "+($duplicates|join("; "))) else . end |
+        .[0] as $reference |
+        (map(select([.version,.profile,.ids]!=[$reference.version,$reference.profile,$reference.ids])|.host)) as $different |
+        if $scope=="yes" and ($different|length)>0 then
+            error("version, profile or check selection differs from "+$reference.host+": "+($different|join(", ")))
+        else . end |
+        if $policy[0]!=null then
+            (map(select(.ids!=$policy[0]) |
+                .host+" (missing: "+(($policy[0]-.ids)|join(", "))+"; extra: "+((.ids-$policy[0])|join(", "))+")")) as $mismatches |
+            if ($mismatches|length)>0 then error("required policy mismatch: "+($mismatches|join("; "))) else . end
+        else . end |
         map(del(.ids)) |
         {verification:$verification, verified_identity:(if $identity=="" then null else $identity end),
          hosts:sort_by(.host), failing_controls:([.[] as $h|$h.failing[]|{id:.,host:$h.host}]
