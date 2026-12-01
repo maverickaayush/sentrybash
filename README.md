@@ -98,11 +98,11 @@ Replacing a baseline requires `baseline create --replace`. Offline roots support
 
 ## Build and test
 
-Runtime requires Bash 5 and standard GNU/Linux utilities. Probe-specific tools (`sshd`, `nft`, `systemctl`, `timedatectl`, `journalctl`) are optional; unavailable probes return UNKNOWN. Alert delivery requires curl or mail only when configured. Python 3 and ShellCheck are development tools.
+Runtime requires Bash 5 and standard GNU/Linux utilities. Probe-specific tools (`sshd`, `nft`, `systemctl`, `timedatectl`, `journalctl`) are optional; unavailable probes return UNKNOWN. Alert delivery requires curl or mail only when configured. The full test suite requires Python 3, jq and the OpenSSH client utilities. ShellCheck covers the Bash source. Multi-host review uses jq on the reviewing workstation, and signed packets use ssh-keygen.
 
 ```bash
 bash tests/run.sh
-shellcheck sentrybash.sh lib/*.sh report/*.sh monitor/*.sh checks.d/*/*.sh packaging/*.sh packaging/*.bash tests/run.sh
+shellcheck sentrybash.sh lib/*.sh report/*.sh monitor/*.sh checks.d/*/*.sh packaging/*.sh packaging/*.bash tests/run.sh examples/*.sh
 python3 packaging/build.py
 ./dist/sentrybash doctor
 bash packaging/build-deb.sh
@@ -116,14 +116,14 @@ Project scope and remaining gates: [implementation plan](docs/PLAN.md). Threat m
 
 ## Review changes after maintenance
 
-Run the first command before and after maintenance using the same root, profile and category. Each recording prints its audit ID.
+Run the audit command before and after maintenance using the same root, profile and control selection. Each recording prints its audit ID.
 
 ```bash
 STATE_DIR="$HOME/.sentrybash-state"
 ./sentrybash.sh audit --brief --record --state-dir "$STATE_DIR"
 ./sentrybash.sh history --audits --state-dir "$STATE_DIR"
 ./sentrybash.sh compare "$BEFORE_ID" latest --fail-on-regression --state-dir "$STATE_DIR"
-./sentrybash.sh evidence ./handoff --audit latest --state-dir "$STATE_DIR"
+./sentrybash.sh evidence ./handoff --before "$BEFORE_ID" --audit latest --state-dir "$STATE_DIR"
 ./sentrybash.sh verify-evidence ./handoff
 ```
 

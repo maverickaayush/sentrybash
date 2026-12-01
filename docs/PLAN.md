@@ -105,3 +105,17 @@ The project lives at `/home/aayush-yadav/sentrybash`. The initial six-check foun
 | Verification | ShellCheck, source/artifact parity, fixture/adversarial tests, Debian/Ubuntu container matrix | actual CI hosted run, booted VMs, SSH reconnect/guard proof and production review |
 
 The detailed current behavior and recovery limits are in README.md, SECURITY.md and OPERATIONS.md. Source concept remains unchanged in concept.txt. Local verification results are recorded separately in VALIDATION.md when the session closes.
+
+## Development update, December 1, 2026
+
+The 0.5.0 build supports a release owner using the same control selection from a mounted image through an offline multi-host rollout review.
+
+| Capability | Delivered |
+| --- | --- |
+| Select and run checks | 158 entries in 13 categories, searchable catalogue, version-controlled ID lists, server/lab weights and coverage reporting. |
+| Review one change | Prioritized findings, opt-in history, compatible before/after comparisons, a regression exit code, signed evidence packets and independent verification. |
+| Review a rollout | Expected host inventory, per-host trusted signatures, freshness and policy checks, per-host evidence coverage gates, shared failing controls, JSON and change-ticket Markdown. |
+| Integrate existing operations | Atomic Prometheus textfiles, a standalone executable, a Debian package and installed single-host and two-host walkthroughs. |
+| Validate a deployment decision | Hosted package and CLI matrix, offline fixture exercises, and detailed operator workflows in the [team review guide](TEAM-REVIEW.md). |
+
+Open release gates include production trials on representative machines, verification of benchmark mappings, booted VM recovery tests and guarded SSH/firewall changes. Remote packet collection and rollout orchestration remain future work.
