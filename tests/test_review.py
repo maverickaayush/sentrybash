@@ -60,6 +60,9 @@ with tempfile.TemporaryDirectory() as tmp:
         policy.write_text(invalid)
         assert run('audit','--policy',policy,expected=2) == ''
     assert result['verified_identity'] == 'team'
+    assert result['gate']['decision']=='hold' and result['gate']['violations']==[{'host':'web','reason':'regression'}]
+    assert all(h['coverage']==100 for h in result['hosts'])
+    assert json.loads(run('review',*hosts,'--min-coverage','100','--json'))['gate']['decision']=='pass'
     assert [h['regressions'] for h in result['hosts']] == [1,0]
     assert result['hosts'][0]['regression_details'] == [{'id':'SB-KERN-003','from':'PASS','to':'FAIL'}]
     markdown = run('review',*hosts,'--markdown','--fail-on-regression',expected=1)
@@ -89,6 +92,9 @@ with tempfile.TemporaryDirectory() as tmp:
     different = base / 'different'
     run('evidence',different,'--state-dir',state)
     assert run('review',*hosts,'--host','different',different,'--require-same-scope',expected=2) == ''
+    incomplete = json.loads(run('review','--host','unknown',different,'--min-coverage','1','--json',expected=1))
+    assert incomplete['hosts'][0]['coverage']==0
+    assert incomplete['gate']['violations']==[{'host':'unknown','reason':'insufficient_coverage'}]
     (plain/'audit-id.txt').write_text('audit-20000101T000000Z-abcdefgh\n')
     names = ('audit-id.txt','report.html','report.json')
     (plain/'SHA256SUMS').write_text(''.join(

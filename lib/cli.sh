@@ -14,7 +14,7 @@ SentryBash — Linux audit, change verification and rollout review
   history [--audits] [--state-dir DIRECTORY]
   evidence DIRECTORY [--before ID] [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
   verify-evidence DIRECTORY [--allowed-signers FILE --identity NAME]
-  review --host LABEL PACKET [--host LABEL PACKET ...] [--json|--markdown] [--fail-on-regression]
+  review --host LABEL PACKET [--host LABEL PACKET ...] [--json|--markdown] [--fail-on-regression] [--min-coverage N]
          [--allowed-signers FILE (--identity NAME|--host-identities)] [--max-age-hours N] [--require-same-scope] [--policy FILE]
          Use --inventory FILE --packets DIRECTORY in place of --host arguments.
   compare BEFORE-ID AFTER-ID|latest [--json] [--fail-on-regression] [--state-dir DIRECTORY]

@@ -125,3 +125,7 @@ and rejects future timestamps.
 audit --policy FILE selects listed check IDs. Use review --policy FILE
 to require that exact selection in each packet. Policies accept one check
 ID per line, optional spaces, blank lines and comments starting with #.
+.PP
+--min-coverage N holds the release if any host has insufficient observed
+evidence or all of its checks are waived. The threshold ranges from 0 to
+100. --markdown produces a review suitable for a change ticket.

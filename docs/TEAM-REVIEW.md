@@ -20,7 +20,7 @@ The review lists selected, failed, unknown and waived checks per host. It groups
 | Exit | Release decision |
 | --- | --- |
 | 0 | All packets passed the requested verification and gate. |
-| 1 | At least one supplied host acquired a failure or lost previously passing evidence. |
+| 1 | A supplied host regressed or missed the requested evidence coverage. |
 | 2 | The review could not be completed. Inspect the diagnostic before acting. |
 
 Use `--json` for pipelines. With the regression gate enabled, every supplied packet must contain a comparison. A single-snapshot packet can participate in an inventory review and reports regression information as unavailable. Invalid packets prevent publication of a partial review. For groups with distinct signer trust policies, run separate signed reviews.
@@ -58,3 +58,7 @@ sentrybash review --inventory production-hosts.txt --packets ./packets \
 ```
 
 The first command evaluates a mounted image tree. Use file-based controls for that stage because live service and kernel probes have no running system to query. The second command records that selection on a deployed host. The final review checks the exact IDs in every packet against the release owner's policy. This catches the case where every host submitted the same incomplete selection.
+
+## Require enough evidence to release
+
+Add `--min-coverage 95` when the release policy requires evidence for at least 95% of each host's applicable checks. PASS and FAIL both count as observed, UNKNOWN counts as missing, and waivers leave the denominator. A host with every check waived has unavailable coverage and holds an explicitly requested coverage gate. The option can be used on single-snapshot packets. Add `--fail-on-regression` when comparisons are also required. A completed review that misses either requested threshold exits 1 and identifies the affected hosts. JSON exposes the decision and reasons in the gate object.

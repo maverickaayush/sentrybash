@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 review_command() (
     local format=text gate=no allowed='' identity='' label path temp snapshot file audit_id
-    local policy='' inventory='' packet_dir='' max_hours='' same_scope=no host_identities=no verification=checksum
+    local min_coverage='' policy='' inventory='' packet_dir='' max_hours='' same_scope=no host_identities=no verification=checksum
     local -a labels=() packets=() verify_args=()
     local -A seen=() policy_ids=()
     add_host() {
@@ -15,12 +15,15 @@ review_command() (
             --host)
                 (( $# >= 3 )) || die 'Use --host LABEL PACKET_DIRECTORY'
                 add_host "$2" "$3"; shift 3 ;;
-            --policy|--inventory|--packets|--max-age-hours)
+            --min-coverage|--policy|--inventory|--packets|--max-age-hours)
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
                 case $1 in
                     --policy) policy=$2 ;;
                     --inventory) inventory=$2 ;;
                     --packets) packet_dir=$2 ;;
+                    --min-coverage)
+                        [[ $2 =~ ^(0|[1-9][0-9]?|100)$ ]] || die 'Use an integer from 0 to 100 for --min-coverage'
+                        min_coverage=$2 ;;
                     --max-age-hours)
                         [[ $2 =~ ^[1-9][0-9]{0,8}$ ]] || die 'Use a positive integer for --max-age-hours'
                         max_hours=$2 ;;
@@ -121,10 +124,13 @@ review_command() (
              statuses:(reduce .checks[].status as $s ({PASS:0,FAIL:0,UNKNOWN:0,WAIVED:0}; .[$s]+=1)),
              failing:[.checks[]|select(.status=="FAIL")|.id],
              regressions:(if $regressions==null then null else ($regressions|length) end),
-             regression_details:$regressions}
+             regression_details:$regressions} |
+            .coverage=(if .selected==.statuses.WAIVED then null else
+                (100*(.statuses.PASS+.statuses.FAIL)/(.selected-.statuses.WAIVED)|floor) end)
         ' "$snapshot/report.json" >> "$temp/rows" || die "Invalid report for $label"
     done
-    jq -s --arg identity "$identity" --arg verification "$verification" --arg scope "$same_scope" --slurpfile policy "$temp/policy.json" '
+    jq -s --arg identity "$identity" --arg verification "$verification" --arg scope "$same_scope" --slurpfile policy "$temp/policy.json" \
+        --arg gate "$gate" --argjson minimum "${min_coverage:-null}" '
         if (map(.audit)|unique|length)!=length then error("same audit assigned to multiple hosts") else . end |
         if $scope=="yes" and (map([.version,.profile,.ids])|unique|length)!=1
         then error("hosts have different versions, profiles or check selections") else . end |
@@ -134,16 +140,25 @@ review_command() (
         {verification:$verification, verified_identity:(if $identity=="" then null else $identity end),
          hosts:sort_by(.host), failing_controls:([.[] as $h|$h.failing[]|{id:.,host:$h.host}]
              |group_by(.id)|map({id:.[0].id,hosts:(map(.host)|sort)})
-             |sort_by([-(.hosts|length),.id]))}
+             |sort_by([-(.hosts|length),.id]))} |
+        .gate={min_coverage:$minimum,fail_on_regression:($gate=="yes"),violations:[
+            .hosts[] |
+            (if $gate=="yes" and .regressions>0 then {host,reason:"regression"} else empty end),
+            (if $minimum!=null and (.coverage==null or .coverage<$minimum)
+             then {host,reason:"insufficient_coverage"} else empty end)]} |
+        .gate.decision=(if $gate=="no" and $minimum==null then "informational"
+            elif (.gate.violations|length)>0 then "hold" else "pass" end)
     ' "$temp/rows" > "$temp/review.json" || die 'Cannot assemble multi-host review'
     if [[ $format == json ]]; then cat -- "$temp/review.json"
     elif [[ $format == markdown ]]; then
         jq -r '
             "# Linux rollout review", "",
             ("Packets reviewed: "+(.hosts|length|tostring)+". Verification: "+.verification+"."),
-            "", "| Host | Selected | Failed | Unknown | Waived | Regressions |",
-            "| --- | ---: | ---: | ---: | ---: | ---: |",
-            (.hosts[]|"| `\(.host)` | \(.selected) | \(.statuses.FAIL) | \(.statuses.UNKNOWN) | \(.statuses.WAIVED) | \(.regressions // "unavailable") |"),
+            ("Gate: "+.gate.decision+"."),
+            (.gate.violations[]|"- `\(.host)` · \(.reason)"),
+            "", "| Host | Selected | Failed | Unknown | Waived | Evidence coverage (%) | Regressions |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+            (.hosts[]|"| `\(.host)` | \(.selected) | \(.statuses.FAIL) | \(.statuses.UNKNOWN) | \(.statuses.WAIVED) | \(.coverage // "unavailable") | \(.regressions // "unavailable") |"),
             (if any(.hosts[]; .regressions>0) then "", "## Regressions", "",
                 (.hosts[] as $h | $h.regression_details[]? | "- `\($h.host)` · `\(.id)` · \(.from) → \(.to)") else empty end),
             (if (.failing_controls|length)>0 then "", "## Failing controls", "",
@@ -155,11 +170,13 @@ review_command() (
             (if .verification=="host" then "Verified a signer authorized for each host label."
              elif .verification=="shared" then "Verified signer: "+.verified_identity
              else "Checksums verified. Signer identity unchecked." end),
-            (.hosts[]|"\(.host)  selected=\(.selected)  \(.statuses.FAIL) failed  \(.statuses.UNKNOWN) unknown  \(.statuses.WAIVED) waived  regressions=\(.regressions // "unavailable")"),
+            ("Gate: "+.gate.decision),
+            (.gate.violations[]|"  \(.host)  \(.reason)"),
+            (.hosts[]|"\(.host)  selected=\(.selected)  \(.statuses.FAIL) failed  \(.statuses.UNKNOWN) unknown  \(.statuses.WAIVED) waived  evidence(%)=\(.coverage // "unavailable")  regressions=\(.regressions // "unavailable")"),
             (.hosts[] as $h | $h.regression_details[]? | "  \($h.host)  \(.id)  \(.from) -> \(.to)"),
             (if (.failing_controls|length)>0 then "Failing controls by affected host count",
                 (.failing_controls[]|"\(.id)  \(.hosts|length)  \(.hosts|join(", "))") else empty end)
         ' "$temp/review.json"
     fi
-    if [[ $gate == yes ]] && jq -e 'any(.hosts[]; .regressions>0)' "$temp/review.json" >/dev/null; then return 1; fi
+    if jq -e '.gate.decision=="hold"' "$temp/review.json" >/dev/null; then return 1; fi
 )
