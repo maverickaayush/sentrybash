@@ -44,7 +44,7 @@ python3 packaging/build.py
 bash packaging/build-deb.sh
 ```
 
-Python is development-only. Tests use the standard library and isolated temporary files. Mock network transports and system probes; never send alerts or harden the developer's host. Use PASS/FAIL/UNKNOWN cases where meaningful, malformed and unavailable evidence, hostile filenames and exact expected scores. Manual-only controls should stay UNKNOWN until proof exists. The suite deliberately asserts the current 158-check catalogue count; update those guards and docs when extending it.
+Python is development-only. Tests use the standard library and isolated temporary files. Mock network transports and system probes; never send alerts or harden the developer's host. Use PASS/FAIL/UNKNOWN cases where meaningful, malformed and unavailable evidence, hostile filenames and exact expected scores. Manual-only controls should stay UNKNOWN until proof exists. The suite deliberately asserts the current 159-check catalogue count; update those guards and docs when extending it.
 
 The standalone builder must remain deterministic, with source/artifact parity and no runtime source-tree dependency. Keep source and package changes together. The Debian/Ubuntu container matrix disables network, mounts source/root read-only, drops all capabilities and uses a private executable temporary mount for test doubles.
 

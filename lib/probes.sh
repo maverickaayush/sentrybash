@@ -112,6 +112,11 @@ log_probe() {
         persistent)
             if target_file /var/log/journal && [[ -d $TARGET ]]; then pass 'persistent journal directory exists; storage limits still require review'; else fail 'persistent journal directory absent'; fi ;;
         permissions) check_file_policy /var/log 755 directory ;;
+        append)
+            if ! target_file /var/log/auth.log || [[ ! -f $TARGET ]]; then unknown 'auth.log unavailable; inspect the active log backend'; return; fi
+            if ! command -v lsattr >/dev/null || ! value=$(probe_exec lsattr -d -- "$TARGET" 2>/dev/null); then unknown 'append-only attribute unavailable'; return; fi
+            value=${value%% *}
+            if [[ $value == *a* ]]; then pass 'auth.log has append-only attribute'; else fail 'auth.log lacks append-only attribute'; fi ;;
         retention)
             if value=$(config_value /etc/systemd/journald.conf MaxRetentionSec); then unknown "configured MaxRetentionSec=$value; drop-ins, size limits and actual retention need review"; else unknown 'no verified 180-day retention policy; inspect journald/rsyslog/rotation and storage'; fi ;;
     esac

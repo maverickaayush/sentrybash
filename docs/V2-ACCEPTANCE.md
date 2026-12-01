@@ -4,7 +4,7 @@ Source: `SentryBash_Idea_Proposal_CSET213_v2.docx` supplied by the project owner
 
 ## Implemented
 
-- The audit covers the eight named areas and five additional categories. It has 158 checks, weighted scoring, categorized reports and machine-readable outputs.
+- The audit covers the eight named areas and five additional categories. It has 159 checks, weighted scoring, categorized reports and machine-readable outputs.
 - The firewall audit reads an active ufw, nftables or iptables input policy. Its checks for IPv6 completeness and SSH access require human or VM review when a simple status cannot establish safety.
 - A confirmed file fix has a dry run, timestamped transaction, checksum fingerprints and `undo --last`.
 - `watch once` records file drift, disk and inode use, a one-second CPU sample, memory use and recent SSH authentication failures. The failed-login collector queries the journal and falls back to auth.log when the journal is unavailable. `digest` reads the past 24 hours of monitor observations. Packaged watch and digest timers are installed disabled.
@@ -12,7 +12,7 @@ Source: `SentryBash_Idea_Proposal_CSET213_v2.docx` supplied by the project owner
 
 ## Acceptance work still open
 
-- A log integrity policy for append-only attributes and rotated-log baselines.
+- Validation of append-only log policy against the active log backend and rotation service on each target distribution. The catalogue checks auth.log when present, and the baseline tracks rotated auth.log, syslog and kern.log files.
 - Exact control mappings verified against the licensed CIS benchmark editions for Ubuntu 22.04, Ubuntu 24.04 and Debian 12.
 - Fourteen additional transaction-backed remediations, including guarded SSH changes with a proven reconnect path, `sshd -t`, key availability and a timed automatic rollback. The current automated fix only writes a persistent ASLR drop-in.
 - A score improvement and unchanged listening ports and unit health after hardening on each booted reference VM. Container tests validate file and CLI behavior but cannot establish this result.

@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as temp:
     r=subprocess.run(['bash',str(ROOT/'sentrybash.sh'),'audit','--root',str(root),'--json'],capture_output=True,text=True,timeout=5)
     assert r.returncode==2,r.stderr
     data=json.loads(r.stdout)
-    assert len(data['checks'])==158
+    assert len(data['checks'])==159
     for check in data['checks']:
         if check['id'] in ('SB-ACCT-001','SB-ACCT-002','SB-KERN-003','SB-PATCH-001'):
             assert check['status']=='UNKNOWN',check

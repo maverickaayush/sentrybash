@@ -36,14 +36,14 @@ From the source checkout, run `bash examples/maintenance.sh` to try the entire b
 
 ## Implemented
 
-- 158 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time, patching, containers, credentials and mounts. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
+- 159 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time, patching, containers, credentials and mounts. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
 - Server/lab severity weights, per-category scores, grades and CI thresholds.
 - Terminal, JSON, JUnit XML, Prometheus metrics, Markdown and self-contained HTML reports. The HTML report filters findings by status offline and prints the complete audit.
 - Offline multi-host review with shared failing controls, signed packet verification and a rollout regression gate. Review uses jq on the receiving machine.
 - Explain, expiring waivers and explicit opt-in audit history.
 - A file transaction engine with backups, before/after fingerprints, atomic replacement, interruption rollback, history and conflict-aware undo.
 - One automatic fix: an ASLR sysctl drop-in. It writes persistent configuration and **does not change the running kernel**.
-- A bounded critical-file baseline, read-only drift inspection and `watch once` with CPU, memory, disk, inode and failed SSH login observations. `digest` summarizes the last 24 hours.
+- A bounded critical-file and rotated-log baseline, read-only drift inspection and `watch once` with CPU, memory, disk, inode and failed SSH login observations. `digest` summarizes the last 24 hours.
 - Anchored hash-chained local events and explicitly configured webhook, Slack, Discord, Telegram or email alerts with deduplication and severity filtering.
 - Deterministic standalone script builder, `.deb`, manual, completion, disabled systemd timer/service templates and four-distribution CI configuration.
 

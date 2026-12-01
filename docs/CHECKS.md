@@ -1,6 +1,6 @@
 # Initial check catalogue
 
-158 entries are implemented. An entry may return UNKNOWN where its evidence or human review is unavailable. Exact CIS mappings remain unverified. SSH probes cover global effective configuration; firewall policy/IPv6/reconnect safety, listener necessity, time provenance and retention need review.
+159 entries are implemented. An entry may return UNKNOWN where its evidence or human review is unavailable. Exact CIS mappings remain unverified. SSH probes cover global effective configuration; firewall policy/IPv6/reconnect safety, listener necessity, time provenance and retention need review.
 
 | ID | Category | Finding |
 |---|---|---|
@@ -24,6 +24,7 @@
 | SB-LOG-002 | logs | Persistent journal storage is provisioned |
 | SB-LOG-003 | logs | Log directory permissions are restricted |
 | SB-LOG-004 | logs | Log retention policy supports local evidence needs |
+| SB-LOG-005 | logs | Authentication log has append-only attribute |
 | SB-PATCH-001 | patching | Automatic security upgrades are configured |
 | SB-PATCH-002 | patching | APT upgrade timer is active |
 | SB-PATCH-003 | patching | Repository metadata is recent |

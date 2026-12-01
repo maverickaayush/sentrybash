@@ -16,6 +16,14 @@ snapshot_collect() {
             done < <(printf '%s' "$output" | base64 --decode)
         fi
     done
+    # Include current and rotated local authentication and system logs.
+    if target_file /var/log && [[ -d $TARGET && -r $TARGET && -x $TARGET ]]; then
+        for item in "$TARGET"/auth.log "$TARGET"/auth.log.* "$TARGET"/syslog "$TARGET"/syslog.* "$TARGET"/kern.log "$TARGET"/kern.log.*; do
+            [[ -e $item || -L $item ]] || continue
+            relative=${item#"${SB_ROOT%/}"}
+            paths+=("$relative")
+        done
+    fi
     # Track root and direct local-home authorized_keys without exposing key text.
     paths+=(/root/.ssh/authorized_keys)
     target_file /home || die 'Home inventory escapes selected root'

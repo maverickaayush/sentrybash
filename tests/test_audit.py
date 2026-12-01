@@ -74,6 +74,6 @@ with tempfile.TemporaryDirectory() as temp:
 
 r = run(ROOT, 'audit', '--json')
 assert r.returncode in (0, 2), r.stderr
-assert len(json.loads(r.stdout)['checks']) == 158
+assert len(json.loads(r.stdout)['checks']) == 159
 assert run(ROOT, 'doctor').returncode == 0
 print('PASS: syntax, fixtures, JSON escaping, scoring, gates, invalid arguments, file evidence, live read-only audit')

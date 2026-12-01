@@ -13,7 +13,7 @@ SentryBash supports a release owner deciding whether a Linux configuration chang
 
 Run `bash examples/maintenance.sh` from the repository. The disposable example should identify the one changed kernel setting, show it moving from FAIL to PASS, and verify the exported checksums. For a signed handoff, follow [the operator walkthrough](MAINTENANCE.md).
 
-The catalogue contains 158 entries across 13 categories. Some require manual review. Benchmark mappings await verification. Operators supply the packets. A release owner can require a versioned inventory, the expected policy, a freshness window, and a signing identity specific to each host. Remote collection and deployment orchestration remain future work. Competitive positioning reflects the workflows documented by each project. Operator adoption and comparative accuracy still need field evaluation.
+The catalogue contains 159 entries across 13 categories. Some require manual review. Benchmark mappings await verification. Operators supply the packets. A release owner can require a versioned inventory, the expected policy, a freshness window, and a signing identity specific to each host. Remote collection and deployment orchestration remain future work. Competitive positioning reflects the workflows documented by each project. Operator adoption and comparative accuracy still need field evaluation.
 
 A team can evaluate the release decision on its own machines by recording the same control selection before and after maintenance, measuring how long review takes, and checking whether the gate matches its manual judgment. [Multi-host review](TEAM-REVIEW.md).
 

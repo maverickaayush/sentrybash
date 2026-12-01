@@ -41,3 +41,15 @@ with tempfile.TemporaryDirectory() as temp:
     assert r.returncode==2,(r.stdout,r.stderr)
     assert (state/'baseline.current').read_text()==before
 print('PASS: baseline/drift lifecycle, explicit replacement, added/deleted/hostile paths, root binding, failed collection preserves baseline')
+
+with tempfile.TemporaryDirectory() as temp:
+    root=pathlib.Path(temp)/'host'; root.mkdir()
+    logs=root/'var/log'; logs.mkdir(parents=True)
+    rotated=logs/'auth.log.1'; rotated.write_text('old log')
+    state=pathlib.Path(temp)/'state'
+    options=['--root',str(root),'--state-dir',str(state)]
+    assert run('baseline','create',*options).returncode==0
+    rotated.write_text('changed log')
+    result=run('drift',*options)
+    assert result.returncode==1 and '/var/log/auth.log.1' in result.stdout
+print('PASS: rotated authentication logs participate in baseline drift')
