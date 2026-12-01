@@ -3,12 +3,20 @@ category_score() {
     local applicable=${CAT_TOTAL[$1]} passing=${CAT_PASS[$1]}
     if (( applicable > 0 )); then printf '%d' "$((100*passing/applicable))"; else printf 'null'; fi
 }
+coverage_summary() {
+    if (( applicable_checks == 0 )); then
+        printf 'Evidence coverage unavailable (all selected checks waived)'
+    else
+        printf 'Evidence coverage: %d of %d applicable checks (%d%%)' "$observed_checks" "$applicable_checks" "$coverage"
+    fi
+}
 render_json() {
     local i key sep='' field value
     printf '{"version":'; json_string "$VERSION"
     printf ',"profile":'; json_string "$profile"
     printf ',"root":'; json_string "$SB_ROOT"
     printf ',"score":%s,"grade":' "$score"; json_string "$grade"
+    printf ',"coverage":{"observed":%d,"applicable":%d,"percent":%s}' "$observed_checks" "$applicable_checks" "$coverage"
     printf ',"unknown_count":%d,"waived_count":%d,"checks":[' "$unknowns" "$waived"
     for ((i=0;i<count;i++)); do
         printf '%s{' "$sep"; field=''
@@ -57,6 +65,7 @@ render_brief() {
     done
     printf 'Audit summary | profile %s | score %s\n' "$profile" "$score_text"
     printf '%d passed, %d failed, %d unknown, %d waived (%d %s)\n' "$passes" "$failures" "$unknowns" "$waived" "$count" "$noun"
+    coverage_summary; printf '\n'
     for level in high medium low; do
         for ((i=0;i<count;i++)); do
             [[ ${R_status[i]} == FAIL && ${R_severity[i]} == "$level" ]] || continue
@@ -74,6 +83,7 @@ render_text() {
         printf ' ['; text_safe "${R_observed[i]}"; printf ']\n'
     done
     printf 'Score: %s / 100 (%s) | checks: %d | unknown: %d | waived: %d\n' "$score" "$grade" "$count" "$unknowns" "$waived"
+    coverage_summary; printf '\n'
     for key in "${!CAT_TOTAL[@]}"; do
         value=$(category_score "$key")
         printf '  %-12s %s / 100\n' "$key" "$value"
@@ -100,6 +110,7 @@ render_junit() {
 render_markdown() {
     local i
     printf '# SentryBash audit\n\nScore: **%s / 100 (%s)**. Profile: %s. Unknown: %d. Waived: %d.\n\n' "$score" "$grade" "$profile" "$unknowns" "$waived"
+    coverage_summary; printf '\n\n'
     printf 'Local evidence only; no certification or complete security guarantee.\n\n'
     for ((i=0;i<count;i++)); do
         printf '## %s — %s\n\n' "${R_id[i]}" "$(markdown_string "${R_title[i]}")"
@@ -129,6 +140,7 @@ main:has(#show-PASS:checked) article:not(.PASS){display:none}
 </style><header><h1>SentryBash audit evidence</h1></header><main><section class="summary" aria-label="Audit summary">
 HTML
     printf '<h2>Score %s / 100 · Grade %s</h2><p>Profile: %s · Checks: %d · Unknown: %d · Waived: %d</p>\n' "$score" "$grade" "$profile" "$count" "$unknowns" "$waived"
+    printf '<p>'; coverage_summary; printf '</p>'
     printf '<p>Root: '; xml_string "$SB_ROOT"; printf '</p><p>Local configuration evidence; this report does not certify compliance.</p>'
     for key in "${!CAT_TOTAL[@]}"; do
         value=$(category_score "$key")

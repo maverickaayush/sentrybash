@@ -90,3 +90,5 @@ Event append currently verifies the full chain each time, so cost grows linearly
 Run `sentrybash audit --prometheus /path/to/sentrybash.prom` to atomically replace a snapshot, or use `--prometheus -` for standard output. The textfile contains the weighted score, per-category scores, and the number of controls in each result state. A fully waived scope has a score of NaN. An audit with UNKNOWN evidence still writes its metrics and returns 2. Invalid arguments leave the previous snapshot intact.
 
 Select one consistent audit scope per collector. Run the export as an account whose private output the collector can read, such as the collector account itself. A dedicated node_exporter textfile directory can collect the snapshot. SentryBash opens no listening port. [node_exporter textfile collector](https://github.com/prometheus/node_exporter#textfile-collector)
+
+Evidence coverage counts selected, unwaived controls with a PASS or FAIL result. The percentage is unweighted and rounded down. A host can have 100% coverage and still fail every check. When all controls are waived, coverage is unavailable. JSON exposes both counts and the percentage in the coverage object.

@@ -32,7 +32,7 @@ main() {
     local record=no audits=no selected=''
     local -A requested=()
     local profile=server category_filter='' format=text threshold='' output=-
-    local count total passed unknowns waived score grade W_high W_medium W_low
+    local count total passed unknowns waived applicable_checks observed_checks coverage score grade W_high W_medium W_low
     local key file id title category severity expected why remediation breaks reference risk fix_kind fix_path fix_content
     case $command in
         --help|-h|help) (( $# == 0 )) || die 'Unexpected arguments'; usage; return ;;

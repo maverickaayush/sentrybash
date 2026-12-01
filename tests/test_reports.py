@@ -31,6 +31,8 @@ breaks=none
 audit() {{ {status} '<observed & text>'; }}
 ''')
     data=json.loads(run(root,'audit','--json').stdout)
+    assert data['coverage']=={'observed':2,'applicable':3,'percent':66}
+    assert '2 of 3 applicable checks (66%)' in run(root,'audit','--brief').stdout
     assert data['categories']['accounts']['score']==33
     assert data['score']==33
     metrics = run(root,'audit','--prometheus','-')

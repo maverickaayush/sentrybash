@@ -46,6 +46,10 @@ run_audit() {
     done < <(check_files)
     if (( ${#requested[@]} )); then die "Unknown check ID(s): ${!requested[*]}"; fi
     (( count > 0 )) || die 'No checks selected'
+    applicable_checks=$((count-waived))
+    observed_checks=$((applicable_checks-unknowns))
+    coverage=null
+    if (( applicable_checks > 0 )); then coverage=$((100*observed_checks/applicable_checks)); fi
     if (( total > 0 )); then
         score=$((100*passed/total))
         if (( score >= 90 )); then grade=A; elif (( score >= 80 )); then grade=B; elif (( score >= 70 )); then grade=C; elif (( score >= 60 )); then grade=D; else grade=F; fi
