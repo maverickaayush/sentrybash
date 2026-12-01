@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 umask 077
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-cli=$project/sentrybash.sh
+if [[ -x $project/sentrybash.sh ]]; then cli=$project/sentrybash.sh; else cli=sentrybash; fi
 workspace=$(mktemp -d)
 trap 'rm -rf -- "$workspace"' EXIT
 root=$workspace/host

@@ -1,6 +1,6 @@
-.TH SENTRYBASH 1 "November 2026" "SentryBash" "User Commands"
+.TH SENTRYBASH 1 "December 2026" "SentryBash" "User Commands"
 .SH NAME
-sentrybash \- local Linux security audit and reversible file configuration
+sentrybash \- Linux configuration audit, evidence verification and offline rollout review
 .SH SYNOPSIS
 .B sentrybash audit
 [\fB\-\-profile\fR server|lab] [\fB\-\-category\fR CATEGORY]
@@ -14,7 +14,8 @@ certify compliance or provide complete security assurance.
 .SH COMMANDS
 .TP
 .B audit
-Run security checks. HTML files are written only when explicitly requested.
+Run local configuration checks. Use --brief for a prioritized summary.
+Use --record to retain evidence for comparisons or a signed handoff.
 .TP
 .B explain CHECK-ID
 Show expectations, rationale, manual remediation and known risks.

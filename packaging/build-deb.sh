@@ -10,6 +10,7 @@ install -m 644 "$ROOT/packaging/sentrybash-watch.service" "$ROOT/packaging/sentr
 install -m 755 "$ROOT/dist/sentrybash" "$STAGE/usr/bin/sentrybash"
 install -m 644 "$ROOT/README.md" "$STAGE/usr/share/doc/sentrybash/README.md"
 install -Dm644 "$ROOT/examples/policies/account-files.policy" "$STAGE/usr/share/doc/sentrybash/examples/account-files.policy"
+install -m755 "$ROOT/examples/maintenance.sh" "$ROOT/examples/rollout.sh" "$STAGE/usr/share/doc/sentrybash/examples/"
 gzip -n -c "$ROOT/packaging/sentrybash.1" > "$STAGE/usr/share/man/man1/sentrybash.1.gz"
 install -m 644 "$ROOT/packaging/completion.bash" "$STAGE/usr/share/bash-completion/completions/sentrybash"
 cat > "$STAGE/DEBIAN/control" <<CONTROL
@@ -18,13 +19,13 @@ Version: $VERSION
 Architecture: all
 Maintainer: SentryBash Project
 Depends: bash (>= 5.0), coreutils, findutils, grep, diffutils, util-linux, awk
-Suggests: jq
+Suggests: jq, openssh-client
 Section: admin
 Priority: optional
-Description: Local-first Linux security audit and reversible file configuration
- Read-only security checks, local evidence reports, expiring waivers,
- and transaction-backed file changes. Development release; SSH and firewall
- remediation are intentionally unavailable pending VM safety validation.
+Description: Offline Linux configuration audits and signed rollout reviews
+ Evaluate Linux configuration policies, compare recorded audits, verify signed
+ evidence and review regression gates across multiple hosts. Includes local
+ drift monitoring, expiring waivers and reversible file changes.
 CONTROL
 # Stable file timestamps and gzip metadata make repeated builds reproducible.
 EPOCH=${SOURCE_DATE_EPOCH:-1796043600}

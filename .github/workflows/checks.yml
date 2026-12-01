@@ -32,7 +32,7 @@ jobs:
       - name: Build package
         run: bash packaging/build-deb.sh
       - name: Test package installation
-        run: docker run --rm --network none -v "$PWD/dist:/artifacts:ro" sentrybash-test:${{ matrix.tag }} bash -c 'dpkg -i /artifacts/sentrybash_*_all.deb && sentrybash --version && sentrybash doctor && dpkg -r sentrybash'
+        run: docker run --rm --network none -v "$PWD/dist:/artifacts:ro" sentrybash-test:${{ matrix.tag }} bash -c 'dpkg -i /artifacts/sentrybash_*_all.deb && sentrybash --version && sentrybash doctor && bash /usr/share/doc/sentrybash/examples/rollout.sh && dpkg -r sentrybash'
       - uses: actions/upload-artifact@v4
         with:
           name: sentrybash-${{ matrix.tag }}
