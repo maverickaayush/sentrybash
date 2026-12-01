@@ -8,7 +8,7 @@ STAGE=$BUILD/root
 python3 "$ROOT/packaging/build.py" "$BUILD"
 VERSION=$("$BUILD/sentrybash" --version); VERSION=${VERSION##* }
 mkdir -p "$STAGE/usr/lib/systemd/system" "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/doc/sentrybash" "$STAGE/usr/share/man/man1" "$STAGE/usr/share/bash-completion/completions"
-install -m 644 "$ROOT/packaging/sentrybash-watch.service" "$ROOT/packaging/sentrybash-watch.timer" "$STAGE/usr/lib/systemd/system/"
+install -m 644 "$ROOT/packaging/sentrybash-watch.service" "$ROOT/packaging/sentrybash-watch.timer" "$ROOT/packaging/sentrybash-digest.service" "$ROOT/packaging/sentrybash-digest.timer" "$STAGE/usr/lib/systemd/system/"
 install -m 755 "$BUILD/sentrybash" "$STAGE/usr/bin/sentrybash"
 install -m 644 "$ROOT/README.md" "$STAGE/usr/share/doc/sentrybash/README.md"
 install -Dm644 "$ROOT/examples/policies/account-files.policy" "$STAGE/usr/share/sentrybash/examples/account-files.policy"

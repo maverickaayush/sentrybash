@@ -1,0 +1,8 @@
+[Unit]
+Description=Generate SentryBash monitoring summary daily
+[Timer]
+OnCalendar=daily
+Persistent=true
+Unit=sentrybash-digest.service
+[Install]
+WantedBy=timers.target

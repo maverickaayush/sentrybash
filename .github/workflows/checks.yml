@@ -29,6 +29,14 @@ jobs:
         run: docker build --build-arg BASE=${{ matrix.base }} -t sentrybash-test:${{ matrix.tag }} -f tests/Dockerfile .
       - name: Test isolated source
         run: docker run --rm --network none --read-only --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 --cap-drop ALL --security-opt no-new-privileges -v "$PWD:/src:ro" sentrybash-test:${{ matrix.tag }}
+      - name: Audit score gate
+        run: |
+          mkdir -p /tmp/sentrybash-ci-root/etc
+          printf 'root:x:0:0:root:/root:/bin/bash\n' > /tmp/sentrybash-ci-root/etc/passwd
+          docker run --rm --network none --read-only --cap-drop ALL \
+            -v "$PWD:/src:ro" -v /tmp/sentrybash-ci-root:/fixture:ro \
+            sentrybash-test:${{ matrix.tag }} \
+            bash -c './sentrybash.sh audit --root /fixture --only SB-ACCT-001 --fail-under 100 --json'
       - name: Build package
         run: bash packaging/build-deb.sh
       - name: Test package installation

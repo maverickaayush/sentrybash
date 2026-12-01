@@ -92,3 +92,9 @@ Run `sentrybash audit --prometheus /path/to/sentrybash.prom` to atomically repla
 Select one consistent audit scope per collector. Run the export as an account whose private output the collector can read, such as the collector account itself. A dedicated node_exporter textfile directory can collect the snapshot. SentryBash opens no listening port. [node_exporter textfile collector](https://github.com/prometheus/node_exporter#textfile-collector)
 
 Evidence coverage counts selected, unwaived controls with a PASS or FAIL result. The percentage is unweighted and rounded down. A host can have 100% coverage and still fail every check. When all controls are waived, coverage is unavailable. JSON exposes both counts and the percentage in the coverage object.
+
+## Resource and login monitoring
+
+`watch once` samples the root filesystem's disk and inode use, available memory, and one second of CPU use. It reads failed SSH authentication messages from the last five minutes of the systemd journal. If the journal cannot be queried, it reads recent `/var/log/auth.log` lines. A burst of five failures triggers a high severity observation. The 24 hour `digest` summarizes successful monitor runs and anomalous runs. The packaged five minute watch and daily digest timers are installed disabled. Enable them deliberately after creating a baseline and reviewing the unit files.
+
+A one second sample can miss a shorter CPU spike. The journal and auth.log fallback cover the system's SSH logs, subject to the permissions of the monitor account. The 24 hour effectiveness and CPU overhead acceptance run from the proposal still requires a booted test VM and measured injected events.

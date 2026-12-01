@@ -3,7 +3,7 @@ _sentrybash_complete() {
     local current=${COMP_WORDS[COMP_CWORD]}
     local words=''
     if (( COMP_CWORD == 1 )); then
-        words='audit list explain waive harden undo history baseline drift watch events report review compare evidence verify-evidence doctor help --version'
+        words='audit list explain waive harden undo history baseline drift watch digest events report review compare evidence verify-evidence doctor help --version'
     else
         case ${COMP_WORDS[1]} in
             list) words='--categories --category --severity --search' ;;
@@ -12,6 +12,7 @@ _sentrybash_complete() {
             waive) words='list --reason --until --remove --config-dir' ;;
             baseline) words='create show --replace --root --state-dir' ;;
             drift) words='--root --state-dir' ;;
+            digest) words='--state-dir --output' ;;
             watch) words='once test-alert --root --state-dir --config-dir' ;;
             events) words='append verify show --state-dir' ;;
             evidence) words='--before --audit --sign-key --state-dir' ;;

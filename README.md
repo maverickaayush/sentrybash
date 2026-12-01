@@ -1,6 +1,6 @@
 # SentryBash
 
-SentryBash helps Linux teams decide whether a maintenance change is ready to roll out. Development release **0.5.0**.
+SentryBash helps Linux teams decide whether a maintenance change is ready to roll out. Development release **0.6.0**.
 
 Audit the first host, compare its before-and-after evidence, and review signed results from additional machines on a disconnected workstation. Teams can identify a common failed control, block a rollout on new regressions, track critical-file drift and export metrics to existing monitoring. There is no account, telemetry, server or runtime Python dependency. Network access is used only by explicitly enabled alert channels.
 
@@ -43,11 +43,11 @@ From the source checkout, run `bash examples/maintenance.sh` to try the entire b
 - Explain, expiring waivers and explicit opt-in audit history.
 - A file transaction engine with backups, before/after fingerprints, atomic replacement, interruption rollback, history and conflict-aware undo.
 - One automatic fix: an ASLR sysctl drop-in. It writes persistent configuration and **does not change the running kernel**.
-- A bounded critical-file baseline, read-only drift inspection and `watch once` with disk/inode thresholds.
+- A bounded critical-file baseline, read-only drift inspection and `watch once` with CPU, memory, disk, inode and failed SSH login observations. `digest` summarizes the last 24 hours.
 - Anchored hash-chained local events and explicitly configured webhook, Slack, Discord, Telegram or email alerts with deduplication and severity filtering.
 - Deterministic standalone script builder, `.deb`, manual, completion, disabled systemd timer/service templates and four-distribution CI configuration.
 
-SSH/firewall remediation and their 120-second auto-revert guard are **not implemented**. The full live-state baseline, authentication/CPU/memory collectors, daily digest, heartbeat and remote orchestration remain future work. Benchmark control mappings remain unverified. Do not treat this development release as production-ready hardening or compliance tooling.
+SSH/firewall remediation and their 120-second auto-revert guard are **not implemented**. The full live-state baseline, authentication event attribution, heartbeat and remote orchestration remain future work. Benchmark control mappings remain unverified. Do not treat this development release as production-ready hardening or compliance tooling.
 
 Optional software and missing files can return UNKNOWN. Use category scores to interpret results on hosts with different roles. File checks inspect metadata only. The overall score weights each check individually, so the larger permissions inventory contributes more than smaller categories.
 
@@ -98,7 +98,7 @@ Replacing a baseline requires `baseline create --replace`. Offline roots support
 
 ## Build and test
 
-Runtime requires Bash 5 and standard GNU/Linux utilities. Probe-specific tools (`sshd`, `nft`, `systemctl`, `timedatectl`, `journalctl`) are optional; unavailable probes return UNKNOWN. Alert delivery requires curl or mail only when configured. The full test suite requires Python 3, jq and the OpenSSH client utilities. ShellCheck covers the Bash source. Multi-host review uses jq on the reviewing workstation, and signed packets use ssh-keygen.
+Runtime requires Bash 5 and standard GNU/Linux utilities. Probe-specific tools (`sshd`, `ufw`, `nft`, `iptables`, `systemctl`, `timedatectl`, `journalctl`) are optional; unavailable probes return UNKNOWN. Alert delivery requires curl or mail only when configured. The full test suite requires Python 3, jq and the OpenSSH client utilities. ShellCheck covers the Bash source. Multi-host review uses jq on the reviewing workstation, and signed packets use ssh-keygen.
 
 ```bash
 bash tests/run.sh
@@ -110,7 +110,7 @@ bash packaging/build-deb.sh
 
 The test suite uses fixtures, fake transports and temporary stores. It never hardens the host or sends real alerts. The matrix targets Debian 12/13 and Ubuntu 22.04/24.04. Container tests validate CLI/file behavior, not real systemd operation or SSH reconnect safety.
 
-To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.5.0_all.deb`. Try the installed two-host demo with `bash /usr/share/sentrybash/examples/rollout.sh`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
+To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.6.0_all.deb`. Try the installed two-host demo with `bash /usr/share/sentrybash/examples/rollout.sh`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
 
 Project scope and remaining gates: [implementation plan](docs/PLAN.md). Threat model and security limitations: [SECURITY.md](SECURITY.md). Source concept: [docs/concept.txt](docs/concept.txt).
 

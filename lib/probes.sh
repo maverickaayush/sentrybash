@@ -50,18 +50,26 @@ service_absent() {
     else unknown "$unit activation/alias policy requires review"; fi
 }
 firewall_probe() {
-    local kind=$1 rules
+    local kind=$1 rules backend='' ufw_state
     live_only || return 0
-    if ! command -v nft >/dev/null || ! rules=$(probe_exec nft list ruleset 2>/dev/null); then unknown 'nftables evidence unavailable (other backends require manual review)'; return; fi
+    if command -v ufw >/dev/null && ufw_state=$(probe_exec ufw status verbose 2>/dev/null) && [[ $ufw_state == *'Status: active'* ]]; then
+        backend=ufw; rules=$ufw_state
+    elif command -v nft >/dev/null && rules=$(probe_exec nft list ruleset 2>/dev/null) && grep -Eq 'type[[:space:]]+filter[[:space:]]+hook[[:space:]]+input' <<< "$rules"; then
+        backend=nft
+    elif command -v iptables >/dev/null && rules=$(probe_exec iptables -S INPUT 2>/dev/null) && [[ -n $rules ]]; then
+        backend=iptables
+    fi
+    [[ -n $backend ]] || { unknown 'No readable active ufw, nftables or iptables input policy'; return; }
     case $kind in
-        active)
-            if grep -Eq '^[[:space:]]*type[[:space:]]+filter[[:space:]]+hook[[:space:]]+input([[:space:];]|$)' <<< "$rules"; then pass 'nftables input hook present; policy efficacy requires rule review'; else fail 'no nftables input hook found'; fi ;;
+        active) pass "$backend inbound filtering is active; verify rule efficacy" ;;
         policy)
-            if grep -Eq 'hook input[^;]*;[^}]*policy (drop|reject)' <<< "$rules"; then
-                unknown 'default drop declaration found; rule ordering and all input chains need review'
-            else fail 'no default-drop input declaration found'; fi ;;
-        ipv6) unknown 'IPv6 coverage requires review of family, interfaces, and bypass rules' ;;
-        ssh) unknown 'current SSH access and reconnect behavior require a guarded integration test' ;;
+            case $backend in
+                ufw) if grep -Eq '^Default: (deny|reject) \(incoming\)' <<< "$rules"; then pass 'ufw denies incoming traffic by default'; else fail 'ufw default incoming policy is not deny/reject'; fi ;;
+                nft) if grep -Eq 'hook input[^;]*;[^}]*policy (drop|reject)' <<< "$rules"; then unknown 'nftables drop policy found; inspect other chains and ordering'; else fail 'no default-drop input declaration found'; fi ;;
+                iptables) if grep -Eq '^-P INPUT (DROP|REJECT)$' <<< "$rules"; then unknown 'iptables input default drop found; inspect other tables and IPv6'; else fail 'iptables input default policy allows traffic'; fi ;;
+            esac ;;
+        ipv6) unknown "$backend IPv6 coverage requires rule and interface review" ;;
+        ssh) unknown "$backend SSH reconnect safety requires a guarded integration test" ;;
     esac
 }
 cron_policy() {

@@ -19,6 +19,10 @@ source "$BASE_DIR/monitor/baseline.sh"
 source "$BASE_DIR/lib/events.sh"
 # shellcheck source=monitor/notify.sh
 source "$BASE_DIR/monitor/notify.sh"
+# shellcheck source=monitor/resources.sh
+source "$BASE_DIR/monitor/resources.sh"
+# shellcheck source=monitor/digest.sh
+source "$BASE_DIR/monitor/digest.sh"
 # shellcheck source=monitor/watch.sh
 source "$BASE_DIR/monitor/watch.sh"
 # shellcheck source=lib/audit.sh

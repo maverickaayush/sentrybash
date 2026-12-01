@@ -22,6 +22,7 @@ SentryBash — Linux audit, change verification and rollout review
   baseline create|show [--replace] [--root DIRECTORY] [--state-dir DIRECTORY]
   drift [--root DIRECTORY] [--state-dir DIRECTORY]
   events append TEXT|verify|show [--state-dir DIRECTORY]
+  digest [--state-dir DIRECTORY] [--output FILE]
   watch once|test-alert [--root DIRECTORY] [--state-dir DIRECTORY] [--config-dir DIRECTORY]
   doctor [--expected-sha256 HEX]
   help [COMMAND] | --version
@@ -139,6 +140,7 @@ main() {
         compare) compare_command "$@"; return ;;
         report) report_command "$@"; return ;;
         events) events_command "$@"; return ;;
+        digest) watch_digest "$@"; return ;;
         watch) watch_command "$@"; return ;;
         baseline|drift) monitor_command "$command" "$@"; return ;;
         harden) harden_command "$@"; return ;;

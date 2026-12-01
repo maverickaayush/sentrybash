@@ -1,0 +1,12 @@
+[Unit]
+Description=SentryBash daily monitoring summary
+ConditionPathExists=/var/lib/sentrybash/watch-observations.tsv
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+ExecStart=/usr/bin/sentrybash digest --output /var/lib/sentrybash/daily-summary.txt
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/sentrybash

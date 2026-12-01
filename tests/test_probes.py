@@ -24,7 +24,7 @@ for prop,kind in [('NTP','enabled'),('NTPSynchronized','sync')]:
     for val,expected in [('yes','PASS'),('no','FAIL'),('','UNKNOWN')]:
         assert probe(f'timedatectl() {{ echo "{val}"; }}; time_probe {kind}')[0]==expected
 assert probe('nft() { printf "table inet filter {\\n chain input {\\n  type filter hook input priority 0; policy drop;\\n }\\n}"; }; firewall_probe active')[0]=='PASS'
-assert probe('nft() { echo ""; }; firewall_probe active')[0]=='FAIL'
+assert probe('nft() { echo ""; }; firewall_probe active')[0]=='UNKNOWN'
 assert probe('nft() { return 1; }; firewall_probe active')[0]=='UNKNOWN'
 with tempfile.TemporaryDirectory() as temp:
     root=pathlib.Path(temp)
@@ -64,7 +64,7 @@ with tempfile.TemporaryDirectory() as temp:
 
 assert probe('systemctl() { return 0; }; service_absent telnet.socket')[0]=='UNKNOWN'
 assert probe('sshd() { echo "maxauthtries 08"; }; ssh_setting maxauthtries 4 maximum')[0]=='FAIL'
-assert probe("nft() { echo 'comment hook input'; }; firewall_probe active")[0]=='FAIL'
+assert probe("nft() { echo 'comment hook input'; }; firewall_probe active")[0]=='UNKNOWN'
 with tempfile.TemporaryDirectory() as temp:
     root=pathlib.Path(temp);(root/'etc').mkdir()
     passwd=root/'etc/passwd'
@@ -100,3 +100,6 @@ for sample, expected in [('rw,nodev,nosuid','PASS'), ('ro,nosuid','FAIL'),
 with tempfile.TemporaryDirectory() as temp:
     assert probe('findmnt() { exit 98; }; mount_option /tmp nodev',temp)[0] == 'UNKNOWN'
 print('PASS: active mount flags, exact token matching, unavailable evidence and offline roots')
+assert probe('ufw() { printf "Status: active\nDefault: deny (incoming), allow (outgoing)\n"; }; firewall_probe active')[0]=='PASS'
+assert probe('ufw() { printf "Status: active\nDefault: deny (incoming), allow (outgoing)\n"; }; firewall_probe policy')[0]=='PASS'
+assert probe('iptables() { echo "-P INPUT DROP"; }; firewall_probe active')[0]=='PASS'
