@@ -103,3 +103,9 @@ print('PASS: active mount flags, exact token matching, unavailable evidence and 
 assert probe('ufw() { printf "Status: active\nDefault: deny (incoming), allow (outgoing)\n"; }; firewall_probe active')[0]=='PASS'
 assert probe('ufw() { printf "Status: active\nDefault: deny (incoming), allow (outgoing)\n"; }; firewall_probe policy')[0]=='PASS'
 assert probe('iptables() { echo "-P INPUT DROP"; }; firewall_probe active')[0]=='PASS'
+with tempfile.TemporaryDirectory() as temp:
+    log=pathlib.Path(temp)/'var/log/auth.log';log.parent.mkdir(parents=True);log.write_text('fixture')
+    assert probe('lsattr() { echo "-----a--------- /fixture"; }; log_probe append',temp)[0]=='PASS'
+    assert probe('lsattr() { echo "--------------- /fixture"; }; log_probe append',temp)[0]=='FAIL'
+    assert probe('lsattr() { return 1; }; log_probe append',temp)[0]=='UNKNOWN'
+print('PASS: append-only log attribute evidence and unavailable attributes')
