@@ -15,6 +15,10 @@ with tempfile.TemporaryDirectory() as temp:
     entry=out/'sentrybash';first=entry.read_bytes()
     subprocess.run(['python3',str(ROOT/'packaging/build.py'),str(out)],check=True,capture_output=True)
     assert entry.read_bytes()==first
+    entry.write_bytes(b'old executable')
+    with entry.open('rb') as old:
+        subprocess.run(['python3',str(ROOT/'packaging/build.py'),str(out)],check=True,capture_output=True)
+        assert old.read()==b'old executable' and entry.read_bytes()==first
     assert (out/'SHA256SUMS').read_text().split()[0]==hashlib.sha256(first).hexdigest()
     root=base/'host';root.mkdir(mode=0o700)
     kernel=root/'proc/sys/kernel/randomize_va_space';kernel.parent.mkdir(parents=True);kernel.write_text('0\n')

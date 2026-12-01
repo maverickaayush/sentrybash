@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Build a deterministic, standalone Bash artifact from trusted source files."""
+import fcntl
 import hashlib
+import os
 import pathlib
 import re
 import shlex
 import sys
+import tempfile
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 OUT=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else ROOT/'dist'
@@ -38,7 +41,20 @@ for line in entry.splitlines(keepends=True):
 output=''.join(pieces)
 if re.search(r'^source ',output,re.M): raise SystemExit('Unresolved runtime module dependency')
 OUT.mkdir(parents=True,exist_ok=True)
-path=OUT/'sentrybash';path.write_text(output);path.chmod(0o755)
-digest=hashlib.sha256(path.read_bytes()).hexdigest()
-(OUT/'SHA256SUMS').write_text(f'{digest}  sentrybash\n')
-print(path)
+with tempfile.TemporaryDirectory(prefix='.standalone-', dir=OUT) as temp:
+    staging = pathlib.Path(temp)
+    script = staging / 'sentrybash'
+    script.write_text(output)
+    script.chmod(0o755)
+    digest = hashlib.sha256(script.read_bytes()).hexdigest()
+    manifest = staging / 'SHA256SUMS'
+    manifest.write_text(f'{digest}  sentrybash\n')
+    # Keep existing open script handles valid while a new build is published.
+    lock = os.open(OUT, os.O_RDONLY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        os.replace(script, OUT / script.name)
+        os.replace(manifest, OUT / manifest.name)
+    finally:
+        os.close(lock)
+print(OUT / 'sentrybash')

@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-python3 "$ROOT/packaging/build.py"
-VERSION=$("$ROOT/dist/sentrybash" --version); VERSION=${VERSION##* }
-STAGE=$(mktemp -d)
-trap 'rm -rf -- "$STAGE"' EXIT
+mkdir -p -- "$ROOT/dist"
+BUILD=$(mktemp -d -- "$ROOT/dist/.package-XXXXXXXX")
+trap 'rm -rf -- "$BUILD"' EXIT
+STAGE=$BUILD/root
+python3 "$ROOT/packaging/build.py" "$BUILD"
+VERSION=$("$BUILD/sentrybash" --version); VERSION=${VERSION##* }
 mkdir -p "$STAGE/usr/lib/systemd/system" "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAGE/usr/share/doc/sentrybash" "$STAGE/usr/share/man/man1" "$STAGE/usr/share/bash-completion/completions"
 install -m 644 "$ROOT/packaging/sentrybash-watch.service" "$ROOT/packaging/sentrybash-watch.timer" "$STAGE/usr/lib/systemd/system/"
-install -m 755 "$ROOT/dist/sentrybash" "$STAGE/usr/bin/sentrybash"
+install -m 755 "$BUILD/sentrybash" "$STAGE/usr/bin/sentrybash"
 install -m 644 "$ROOT/README.md" "$STAGE/usr/share/doc/sentrybash/README.md"
 install -Dm644 "$ROOT/examples/policies/account-files.policy" "$STAGE/usr/share/doc/sentrybash/examples/account-files.policy"
 install -m755 "$ROOT/examples/maintenance.sh" "$ROOT/examples/rollout.sh" "$STAGE/usr/share/doc/sentrybash/examples/"
@@ -30,5 +32,12 @@ CONTROL
 # Stable file timestamps and gzip metadata make repeated builds reproducible.
 EPOCH=${SOURCE_DATE_EPOCH:-1796043600}
 find "$STAGE" -print0 | xargs -0 touch -h -d "@$EPOCH"
-SOURCE_DATE_EPOCH=$EPOCH dpkg-deb --root-owner-group --build "$STAGE" "$ROOT/dist/sentrybash_${VERSION}_all.deb"
-(cd -- "$ROOT/dist" && sha256sum "sentrybash_${VERSION}_all.deb" >> SHA256SUMS)
+PACKAGE="sentrybash_${VERSION}_all.deb"
+SOURCE_DATE_EPOCH=$EPOCH dpkg-deb --root-owner-group --build "$STAGE" "$BUILD/$PACKAGE"
+(cd -- "$BUILD" && sha256sum "$PACKAGE" >> SHA256SUMS)
+exec {publish_lock}<"$ROOT/dist"
+flock -x "$publish_lock"
+for artifact in sentrybash "$PACKAGE" SHA256SUMS; do
+    mv -fT -- "$BUILD/$artifact" "$ROOT/dist/$artifact"
+done
+printf 'Built %s/dist/%s\n' "$ROOT" "$PACKAGE"
