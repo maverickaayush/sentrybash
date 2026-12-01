@@ -50,6 +50,11 @@ audit() {{ {status.lower()} 'fixture'; }}
     assert run(root, 'explain', 'SB-TEST-001').returncode == 0
     assert 'Usage' not in run(root, 'audit', '--help').stderr
     assert run(root, 'audit', '--help').returncode == 0
+    for command in ('audit','review','evidence','watch','waive','harden'):
+        help_text = run(root, command, '--help')
+        assert help_text.returncode == 0 and command in help_text.stdout
+        assert run(root,'help',command).stdout == help_text.stdout
+    assert run(root,'help','missing').returncode == 2
     fixture('SB-TEST-003', 'medium', 'UNKNOWN')
     r = run(root, 'audit', '--json')
     assert r.returncode == 2

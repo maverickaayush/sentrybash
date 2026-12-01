@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 usage() {
     cat <<'HELP'
-SentryBash — local-first Linux security copilot (development)
+SentryBash — Linux audit, change verification and rollout review
   audit [--profile server|lab] [--category CATEGORY|--only ID,ID|--policy FILE] [--root DIRECTORY]
         [--brief|--json|--junit|--markdown|--html FILE|--prometheus FILE] [--fail-under 0..100]
         [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
@@ -24,10 +24,27 @@ SentryBash — local-first Linux security copilot (development)
   events append TEXT|verify|show [--state-dir DIRECTORY]
   watch once|test-alert [--root DIRECTORY] [--state-dir DIRECTORY] [--config-dir DIRECTORY]
   doctor [--expected-sha256 HEX]
-  help | --version
-Audit is read-only except for an explicitly requested report file.
+  help [COMMAND] | --version
+Audit writes only requested reports and explicitly recorded history.
 Offline roots support file-based checks; live probes report UNKNOWN.
 HELP
+}
+command_help() {
+    local topic=$1
+    usage | awk -v topic="$topic" '
+        /^  [^ ]/ {show=($1==topic)}
+        /^[^ ]/ {show=0}
+        show {print; found=1}
+        END {if (!found) exit 1}
+    ' || die "Unknown help topic: $topic"
+    case $topic in
+        audit) echo 'Try: sentrybash audit --brief. Record a baseline explicitly with --record.' ;;
+        review) echo 'Try: sentrybash review --host web ./web-packet --markdown. Add --fail-on-regression for a release gate.' ;;
+        evidence) echo 'Export a recorded audit to a new directory. Include --before ID for a change packet.' ;;
+        compare) echo 'Use history --audits to find IDs. A regression gate exits 1 for new failures or lost passing evidence.' ;;
+        list) echo 'Try: sentrybash list --categories or sentrybash list --search ssh --severity high.' ;;
+        harden) echo 'Preview the supported file change with sentrybash harden --dry-run.' ;;
+    esac
 }
 main() {
     local command=${1:---help}
@@ -37,8 +54,11 @@ main() {
     local profile=server category_filter='' format=text threshold='' output=-
     local count total passed unknowns waived applicable_checks observed_checks coverage score grade W_high W_medium W_low
     local key file id title category severity expected why remediation breaks reference risk fix_kind fix_path fix_content
+    if (( $# == 1 )) && [[ $1 == --help || $1 == -h ]]; then command_help "$command"; return; fi
     case $command in
-        --help|-h|help) (( $# == 0 )) || die 'Unexpected arguments'; usage; return ;;
+        --help|-h|help)
+            case $# in 0) usage ;; 1) command_help "$1" ;; *) die 'Use help [COMMAND]' ;; esac
+            return ;;
         --version) (( $# == 0 )) || die 'Unexpected arguments'; printf 'SentryBash %s\n' "$VERSION"; return ;;
         doctor)
             local expected_sha='' actual_sha
@@ -57,6 +77,11 @@ main() {
             done
             for tool in sshd nft systemctl timedatectl journalctl findmnt; do
                 if command -v "$tool" >/dev/null; then printf 'OPTIONAL available: %s\n' "$tool"; else printf 'OPTIONAL missing: %s (related evidence may be UNKNOWN)\n' "$tool"; fi
+            done
+            for tool in jq ssh-keygen; do
+                local feature='multi-host review'
+                [[ $tool == jq ]] || feature='evidence signatures'
+                if command -v "$tool" >/dev/null; then printf 'OPTIONAL available: %s (%s)\n' "$tool" "$feature"; else printf 'OPTIONAL missing: %s (%s)\n' "$tool" "$feature"; fi
             done
             (( missing == 0 )) || return 2
             echo 'Checksum validates only the supplied entry point; signed releases and lockout-safe remediation are not yet available.'
@@ -128,8 +153,7 @@ main() {
             if [[ $command == undo ]]; then undo_command "$wanted"; elif [[ $audits == yes ]]; then audit_history_command; else history_command; fi
             return ;;
         waive) waive_command "$@"; return ;;
-        audit)
-            if (( $# == 1 )) && [[ $1 == --help || $1 == -h ]]; then usage; return; fi ;;
+        audit) ;;
         *) die "Unknown command: $command (use --help)" ;;
     esac
     local format_set=0
