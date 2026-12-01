@@ -2,7 +2,7 @@
 usage() {
     cat <<'HELP'
 SentryBash — local-first Linux security copilot (development)
-  audit [--profile server|lab] [--category CATEGORY|--only ID,ID] [--root DIRECTORY]
+  audit [--profile server|lab] [--category CATEGORY|--only ID,ID|--policy FILE] [--root DIRECTORY]
         [--brief|--json|--junit|--markdown|--html FILE|--prometheus FILE] [--fail-under 0..100]
         [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
   waive CHECK-ID --reason TEXT --until YYYY-MM-DD [--config-dir DIRECTORY]
@@ -15,7 +15,7 @@ SentryBash — local-first Linux security copilot (development)
   evidence DIRECTORY [--before ID] [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
   verify-evidence DIRECTORY [--allowed-signers FILE --identity NAME]
   review --host LABEL PACKET [--host LABEL PACKET ...] [--json|--markdown] [--fail-on-regression]
-         [--allowed-signers FILE (--identity NAME|--host-identities)] [--max-age-hours N] [--require-same-scope]
+         [--allowed-signers FILE (--identity NAME|--host-identities)] [--max-age-hours N] [--require-same-scope] [--policy FILE]
          Use --inventory FILE --packets DIRECTORY in place of --host arguments.
   compare BEFORE-ID AFTER-ID|latest [--json] [--fail-on-regression] [--state-dir DIRECTORY]
   report [--audit ID] [--json|--html FILE] [--state-dir DIRECTORY]
@@ -135,13 +135,17 @@ main() {
     local format_set=0
     while (( $# )); do
         case $1 in
-            --profile|--category|--only|--fail-under|--root|--html|--prometheus|--config-dir|--state-dir)
+            --profile|--category|--only|--policy|--fail-under|--root|--html|--prometheus|--config-dir|--state-dir)
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
                 case $1 in
                     --state-dir) SB_STATE=$2 ;;
                     --config-dir) SB_CONFIG=$2 ;;
+                    --policy)
+                        [[ -z $selected ]] || die 'Choose one control selection'
+                        selected=policy
+                        read_policy "$2" requested ;;
                     --only)
-                        [[ -z $selected ]] || die 'Use --only once'
+                        [[ -z $selected ]] || die 'Choose one control selection'
                         selected=$2
                         [[ $selected =~ ^SB-[A-Z]+-[0-9]{3}(,SB-[A-Z]+-[0-9]{3})*$ ]] || die 'Use comma-separated check IDs for --only'
                         local -a items

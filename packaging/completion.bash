@@ -7,7 +7,7 @@ _sentrybash_complete() {
     else
         case ${COMP_WORDS[1]} in
             list) words='--categories --category --severity --search' ;;
-            audit) words='--only --brief --profile --category --root --json --junit --markdown --prometheus --html --fail-under --config-dir --record --state-dir' ;;
+            audit) words='--policy --only --brief --profile --category --root --json --junit --markdown --prometheus --html --fail-under --config-dir --record --state-dir' ;;
             harden) words='--dry-run --yes --only --root --profile --state-dir' ;;
             waive) words='list --reason --until --remove --config-dir' ;;
             baseline) words='create show --replace --root --state-dir' ;;
@@ -16,7 +16,7 @@ _sentrybash_complete() {
             events) words='append verify show --state-dir' ;;
             evidence) words='--before --audit --sign-key --state-dir' ;;
             verify-evidence) words="--allowed-signers --identity" ;;
-            review) words='--markdown --host-identities --inventory --packets --max-age-hours --require-same-scope --host --json --fail-on-regression --allowed-signers --identity' ;;
+            review) words='--policy --markdown --host-identities --inventory --packets --max-age-hours --require-same-scope --host --json --fail-on-regression --allowed-signers --identity' ;;
             compare) words='--json latest --fail-on-regression --state-dir' ;;
             report) words='--audit --json --html --state-dir' ;;
             doctor) words='--expected-sha256' ;;

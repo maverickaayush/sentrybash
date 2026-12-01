@@ -124,3 +124,5 @@ Set BEFORE_ID to the ID from the first recording. The comparison gate exits 1 fo
 [Compare operator workflows and evaluate SentryBash](docs/PRODUCT.md).
 
 [Run an offline multi-host rollout review](docs/TEAM-REVIEW.md).
+
+The same version-controlled check selection can be evaluated on a mounted image, on a deployed host and during rollout review. [Example account-file policy](examples/policies/account-files.policy).

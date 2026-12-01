@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 review_command() (
     local format=text gate=no allowed='' identity='' label path temp snapshot file audit_id
-    local inventory='' packet_dir='' max_hours='' same_scope=no host_identities=no verification=checksum
+    local policy='' inventory='' packet_dir='' max_hours='' same_scope=no host_identities=no verification=checksum
     local -a labels=() packets=() verify_args=()
-    local -A seen=()
+    local -A seen=() policy_ids=()
     add_host() {
         local name=$1 packet=$2
         [[ $name =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$ ]] || die 'Use a host label of 1 to 64 letters, digits, periods, underscores or hyphens'
@@ -15,9 +15,10 @@ review_command() (
             --host)
                 (( $# >= 3 )) || die 'Use --host LABEL PACKET_DIRECTORY'
                 add_host "$2" "$3"; shift 3 ;;
-            --inventory|--packets|--max-age-hours)
+            --policy|--inventory|--packets|--max-age-hours)
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
                 case $1 in
+                    --policy) policy=$2 ;;
                     --inventory) inventory=$2 ;;
                     --packets) packet_dir=$2 ;;
                     --max-age-hours)
@@ -58,6 +59,12 @@ review_command() (
     need jq
     temp=$(mktemp -d) || die 'Cannot stage review'
     trap 'rm -rf -- "$temp"' EXIT
+    if [[ -n $policy ]]; then
+        read_policy "$policy" policy_ids
+        printf '%s\n' "${!policy_ids[@]}" | jq -Rn '[inputs]|sort' > "$temp/policy.json"
+    else
+        printf 'null\n' > "$temp/policy.json"
+    fi
     local i now captured stamp
     now=$(date +%s)
     for i in "${!labels[@]}"; do
@@ -114,10 +121,12 @@ review_command() (
              regression_details:$regressions}
         ' "$snapshot/report.json" >> "$temp/rows" || die "Invalid report for $label"
     done
-    jq -s --arg identity "$identity" --arg verification "$verification" --arg scope "$same_scope" '
+    jq -s --arg identity "$identity" --arg verification "$verification" --arg scope "$same_scope" --slurpfile policy "$temp/policy.json" '
         if (map(.audit)|unique|length)!=length then error("same audit assigned to multiple hosts") else . end |
         if $scope=="yes" and (map([.version,.profile,.ids])|unique|length)!=1
         then error("hosts have different versions, profiles or check selections") else . end |
+        if $policy[0]!=null and any(.[]; .ids!=$policy[0])
+        then error("host selection differs from the required policy") else . end |
         map(del(.ids)) |
         {verification:$verification, verified_identity:(if $identity=="" then null else $identity end),
          hosts:sort_by(.host), failing_controls:([.[] as $h|$h.failing[]|{id:.,host:$h.host}]

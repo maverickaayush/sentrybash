@@ -121,3 +121,7 @@ Use --inventory FILE --packets DIRECTORY to require a packet for each
 listed host. --require-same-scope checks the version, profile and control
 selection across packets. --max-age-hours N limits the age of recordings
 and rejects future timestamps.
+.PP
+audit --policy FILE selects listed check IDs. Use review --policy FILE
+to require that exact selection in each packet. Policies accept one check
+ID per line, optional spaces, blank lines and comments starting with #.

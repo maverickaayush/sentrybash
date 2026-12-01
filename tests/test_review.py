@@ -47,6 +47,18 @@ with tempfile.TemporaryDirectory() as tmp:
     assert json.loads(run('review',*hosts,*by_host,'--json'))['verification'] == 'host'
     assert run('review','--host','web',packets['worker'],*by_host,expected=2) == ''
     assert run('review',*hosts,*by_host,'--identity','team',expected=2) == ''
+    policy = base/'rollout.policy'
+    policy.write_bytes(b'  # kernel selection\r\n SB-KERN-003 # observed on each host\r\nSB-KERN-003')
+    assert json.loads(run('review',*hosts,'--policy',policy,'--json'))['hosts'] == result['hosts']
+    check = json.loads(run('audit','--policy',policy,'--root',root,'--json'))
+    assert [r['id'] for r in check['checks']] == ['SB-KERN-003']
+    policy.write_text('SB-KERN-003\nSB-ACCT-001')
+    assert run('review',*hosts,'--policy',policy,expected=2) == ''
+    policy.write_text('SB-NOTREAL-999\n')
+    assert run('audit','--policy',policy,'--root',root,expected=2) == ''
+    for invalid in ('# empty\n','SB-KERN-003 SB-ACCT-001','touch file'):
+        policy.write_text(invalid)
+        assert run('audit','--policy',policy,expected=2) == ''
     assert result['verified_identity'] == 'team'
     assert [h['regressions'] for h in result['hosts']] == [1,0]
     assert result['hosts'][0]['regression_details'] == [{'id':'SB-KERN-003','from':'PASS','to':'FAIL'}]

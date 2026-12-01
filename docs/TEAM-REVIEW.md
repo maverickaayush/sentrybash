@@ -44,3 +44,17 @@ Freshness uses the timestamp in the signed audit ID. It depends on the clock of 
 Give each host its own signing key and store its public key under that host's label in the review workstation's allowed-signers file. Replace `--identity release-team` with `--host-identities`. The review then verifies each packet against the identity matching its supplied host label. A packet signed only for worker-01 fails when submitted under web-01. Use distinct allowed keys for labels that must remain distinguishable.
 
 Attach a release summary to a change ticket with `--markdown`. The summary includes a host table, the control ID and status transition for each regression, and a list of affected hosts for every failing control.
+
+## Carry a policy from image build to rollout
+
+Commit a text policy with one catalogue ID per line. A hash sign begins a comment. For example, [the account-files policy](../examples/policies/account-files.policy) checks account identities and the ownership and permissions of four account databases. With the Debian package it is installed at `/usr/share/doc/sentrybash/examples/account-files.policy`.
+
+```bash
+sentrybash audit --root "$IMAGE_ROOT" --policy account-files.policy --fail-under 100 --json
+sentrybash audit --policy account-files.policy --record --state-dir "$STATE_DIR"
+sentrybash review --inventory production-hosts.txt --packets ./packets \
+  --allowed-signers allowed_signers --host-identities --policy account-files.policy \
+  --require-same-scope --fail-on-regression
+```
+
+The first command evaluates a mounted image tree. Use file-based controls for that stage because live service and kernel probes have no running system to query. The second command records that selection on a deployed host. The final review checks the exact IDs in every packet against the release owner's policy. This catches the case where every host submitted the same incomplete selection.

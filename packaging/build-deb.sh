@@ -9,6 +9,7 @@ mkdir -p "$STAGE/usr/lib/systemd/system" "$STAGE/DEBIAN" "$STAGE/usr/bin" "$STAG
 install -m 644 "$ROOT/packaging/sentrybash-watch.service" "$ROOT/packaging/sentrybash-watch.timer" "$STAGE/usr/lib/systemd/system/"
 install -m 755 "$ROOT/dist/sentrybash" "$STAGE/usr/bin/sentrybash"
 install -m 644 "$ROOT/README.md" "$STAGE/usr/share/doc/sentrybash/README.md"
+install -Dm644 "$ROOT/examples/policies/account-files.policy" "$STAGE/usr/share/doc/sentrybash/examples/account-files.policy"
 gzip -n -c "$ROOT/packaging/sentrybash.1" > "$STAGE/usr/share/man/man1/sentrybash.1.gz"
 install -m 644 "$ROOT/packaging/completion.bash" "$STAGE/usr/share/bash-completion/completions/sentrybash"
 cat > "$STAGE/DEBIAN/control" <<CONTROL

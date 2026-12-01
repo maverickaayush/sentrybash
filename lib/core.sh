@@ -114,3 +114,19 @@ load_check() {
 }
 check_files() { printf '%s\n' "$BASE_DIR"/checks.d/*/*.sh; }
 now_epoch() { if [[ -n $SB_NOW ]]; then printf '%s\n' "$SB_NOW"; else date -u +%s; fi; }
+
+read_policy() {
+    local path=$1 line number=0
+    local -n controls=$2
+    [[ -f $path && -r $path ]] || die 'Policy must be a readable regular file'
+    while IFS= read -r line || [[ -n $line ]]; do
+        number=$((number+1))
+        line=${line%%#*}
+        [[ $line =~ ^[[:space:]]*$ ]] && continue
+        [[ $line =~ ^[[:space:]]*(SB-[A-Z]+-[0-9]{3})[[:space:]]*$ ]] || die "Invalid check ID on policy line $number"
+        # The nameref points to the caller's associative array.
+        # shellcheck disable=SC2004
+        controls[${BASH_REMATCH[1]}]=1
+    done < "$path"
+    (( ${#controls[@]} > 0 )) || die 'Policy has no check IDs'
+}

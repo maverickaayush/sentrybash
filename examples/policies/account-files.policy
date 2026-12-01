@@ -1,0 +1,7 @@
+# Account database checks suitable for a mounted Debian or Ubuntu image.
+SB-ACCT-001  # Only root has UID zero
+SB-ACCT-003  # Local account UIDs are unique
+SB-PERM-001  # passwd
+SB-PERM-002  # shadow
+SB-PERM-003  # group
+SB-PERM-004  # gshadow
