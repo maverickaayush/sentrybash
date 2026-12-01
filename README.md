@@ -112,7 +112,7 @@ The test suite uses fixtures, fake transports and temporary stores. It never har
 
 To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.6.0_all.deb`. Try the installed two-host demo with `bash /usr/share/sentrybash/examples/rollout.sh`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
 
-Project scope and remaining gates: [implementation plan](docs/PLAN.md). Threat model and security limitations: [SECURITY.md](SECURITY.md). Source concept: [docs/concept.txt](docs/concept.txt).
+Project scope and remaining gates: [implementation plan](docs/PLAN.md) and [v2 acceptance status](docs/V2-ACCEPTANCE.md). Threat model and security limitations: [SECURITY.md](SECURITY.md). Source concept: [docs/concept.txt](docs/concept.txt).
 
 ## Review changes after maintenance
 
