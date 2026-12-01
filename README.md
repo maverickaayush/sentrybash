@@ -110,7 +110,7 @@ bash packaging/build-deb.sh
 
 The test suite uses fixtures, fake transports and temporary stores. It never hardens the host or sends real alerts. The matrix targets Debian 12/13 and Ubuntu 22.04/24.04. Container tests validate CLI/file behavior, not real systemd operation or SSH reconnect safety.
 
-To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.5.0_all.deb`. Try the installed two-host demo with `bash /usr/share/doc/sentrybash/examples/rollout.sh`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
+To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.5.0_all.deb`. Try the installed two-host demo with `bash /usr/share/sentrybash/examples/rollout.sh`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
 
 Project scope and remaining gates: [implementation plan](docs/PLAN.md). Threat model and security limitations: [SECURITY.md](SECURITY.md). Source concept: [docs/concept.txt](docs/concept.txt).
 

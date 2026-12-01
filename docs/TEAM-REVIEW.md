@@ -47,7 +47,7 @@ Attach a release summary to a change ticket with `--markdown`. The summary inclu
 
 ## Carry a policy from image build to rollout
 
-Commit a text policy with one catalogue ID per line. A hash sign begins a comment. For example, [the account-files policy](../examples/policies/account-files.policy) checks account identities and the ownership and permissions of four account databases. With the Debian package it is installed at `/usr/share/doc/sentrybash/examples/account-files.policy`.
+Commit a text policy with one catalogue ID per line. A hash sign begins a comment. For example, [the account-files policy](../examples/policies/account-files.policy) checks account identities and the ownership and permissions of four account databases. With the Debian package it is installed at `/usr/share/sentrybash/examples/account-files.policy`.
 
 ```bash
 sentrybash audit --root "$IMAGE_ROOT" --policy account-files.policy --fail-under 100 --json
