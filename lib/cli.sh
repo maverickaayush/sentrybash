@@ -14,6 +14,8 @@ SentryBash — local-first Linux security copilot (development)
   history [--audits] [--state-dir DIRECTORY]
   evidence DIRECTORY [--before ID] [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
   verify-evidence DIRECTORY [--allowed-signers FILE --identity NAME]
+  review --host LABEL PACKET [--host LABEL PACKET ...] [--json] [--fail-on-regression]
+         [--allowed-signers FILE --identity NAME]
   compare BEFORE-ID AFTER-ID|latest [--json] [--fail-on-regression] [--state-dir DIRECTORY]
   report [--audit ID] [--json|--html FILE] [--state-dir DIRECTORY]
   baseline create|show [--replace] [--root DIRECTORY] [--state-dir DIRECTORY]
@@ -107,6 +109,7 @@ main() {
             die "Unknown check ID: $1" ;;
         evidence) evidence_command "$@"; return ;;
         verify-evidence) verify_evidence_command "$@"; return ;;
+        review) review_command "$@"; return ;;
         compare) compare_command "$@"; return ;;
         report) report_command "$@"; return ;;
         events) events_command "$@"; return ;;

@@ -17,6 +17,7 @@ Version: $VERSION
 Architecture: all
 Maintainer: SentryBash Project
 Depends: bash (>= 5.0), coreutils, findutils, grep, diffutils, util-linux, awk
+Suggests: jq
 Section: admin
 Priority: optional
 Description: Local-first Linux security audit and reversible file configuration

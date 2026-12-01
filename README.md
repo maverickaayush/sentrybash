@@ -1,8 +1,8 @@
 # SentryBash
 
-A local-first Linux security copilot written in Bash 5. Development release **0.4.0**.
+SentryBash helps Linux teams decide whether a maintenance change is ready to roll out. Development release **0.4.0**.
 
-Audit a host, inspect evidence, track critical-file drift, export reports and apply a limited reversible file fix. There is no account, telemetry, server or runtime Python dependency. Network access is used only by explicitly enabled alert channels.
+Audit the first host, compare its before-and-after evidence, and review signed results from additional machines on a disconnected workstation. Teams can identify a common failed control, block a rollout on new regressions, track critical-file drift and export metrics to existing monitoring. There is no account, telemetry, server or runtime Python dependency. Network access is used only by explicitly enabled alert channels.
 
 ## Run it
 
@@ -29,6 +29,7 @@ From the source checkout, run `bash examples/maintenance.sh` to try the entire b
 - 158 catalogue entries in SSH, firewall, permissions, accounts, services, cron, kernel, logs, time, patching, containers, credentials and mounts. Some are explicitly manual/UNKNOWN; see [the catalogue](docs/CHECKS.md).
 - Server/lab severity weights, per-category scores, grades and CI thresholds.
 - Terminal, JSON, JUnit XML, Prometheus metrics, Markdown and self-contained HTML reports. The HTML report filters findings by status offline and prints the complete audit.
+- Offline multi-host review with shared failing controls, signed packet verification and a rollout regression gate. Review uses jq on the receiving machine.
 - Explain, expiring waivers and explicit opt-in audit history.
 - A file transaction engine with backups, before/after fingerprints, atomic replacement, interruption rollback, history and conflict-aware undo.
 - One automatic fix: an ASLR sysctl drop-in. It writes persistent configuration and **does not change the running kernel**.
@@ -36,7 +37,7 @@ From the source checkout, run `bash examples/maintenance.sh` to try the entire b
 - Anchored hash-chained local events and explicitly configured webhook, Slack, Discord, Telegram or email alerts with deduplication and severity filtering.
 - Deterministic standalone script builder, `.deb`, manual, completion, disabled systemd timer/service templates and four-distribution CI configuration.
 
-SSH/firewall remediation and their 120-second auto-revert guard are **not implemented**. Neither are the full live-state baseline, authentication/CPU/memory collectors, daily digest, heartbeat, fleet mode. Benchmark control mappings remain unverified. Do not treat this development release as production-ready hardening or compliance tooling.
+SSH/firewall remediation and their 120-second auto-revert guard are **not implemented**. Neither are the full live-state baseline, authentication/CPU/memory collectors, daily digest, heartbeat, remote orchestration. Benchmark control mappings remain unverified. Do not treat this development release as production-ready hardening or compliance tooling.
 
 Optional software and missing files can return UNKNOWN. Use category scores to interpret results on hosts with different roles. File checks inspect metadata only. The overall score weights each check individually, so the larger permissions inventory contributes more than smaller categories.
 
@@ -121,3 +122,5 @@ Set BEFORE_ID to the ID from the first recording. The comparison gate exits 1 fo
 [Walk through a signed maintenance handoff](docs/MAINTENANCE.md).
 
 [Compare operator workflows and evaluate SentryBash](docs/PRODUCT.md).
+
+[Run an offline multi-host rollout review](docs/TEAM-REVIEW.md).

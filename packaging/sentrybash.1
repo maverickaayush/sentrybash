@@ -109,3 +109,10 @@ comparison compatibility. Unknown IDs cause a usage error.
 .PP
 audit --prometheus FILE writes a private, atomic snapshot of aggregate
 scores and status counts in Prometheus text format. Use - for stdout.
+.SH MULTI-HOST REVIEW
+review --host LABEL PACKET may be repeated to review local evidence
+packets together. Use --json for machine output. With --fail-on-regression
+each packet requires a comparison. Exit 1 indicates new failures or lost
+passing evidence. Exit 2 indicates an incomplete review. Use --allowed-signers
+FILE and --identity NAME together to require signature verification. The
+reviewing machine requires jq.
