@@ -27,6 +27,14 @@ with tempfile.TemporaryDirectory() as temp:
     check=next(c for c in data['checks'] if c['id']=='SB-KERN-003')
     assert check['status']=='WAIVED' and reason in check['observed']
     assert data['waived_count']==1
+    only=['audit','--root',str(root),'--only','SB-KERN-003',*opts]
+    waived=json.loads(run(*only,'--json').stdout)
+    assert waived['coverage']==dict(observed=0,applicable=0,percent=None)
+    assert waived['categories']['kernel']['score'] is None
+    for output in ((),('--brief',),('--markdown',),('--html','-')):
+        result=run(*only,*output)
+        assert result.returncode==0 and 'unavailable' in result.stdout and 'null / 100' not in result.stdout
+    assert 'NaN' in run(*only,'--prometheus','-').stdout
     assert 'active' in run('waive','list',*opts).stdout
     assert not (pathlib.Path.cwd()/'BAD').exists()
     # Waiving a passing finding must not hide that it passes.

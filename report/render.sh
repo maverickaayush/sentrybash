@@ -3,6 +3,11 @@ category_score() {
     local applicable=${CAT_TOTAL[$1]} passing=${CAT_PASS[$1]}
     if (( applicable > 0 )); then printf '%d' "$((100*passing/applicable))"; else printf 'null'; fi
 }
+score_label() {
+    if [[ $1 == null ]]; then printf 'unavailable'; return; fi
+    printf '%s / 100' "$1"
+    if [[ -n ${2:-} ]]; then printf ' (%s)' "$2"; fi
+}
 coverage_summary() {
     if (( applicable_checks == 0 )); then
         printf 'Evidence coverage unavailable (all selected checks waived)'
@@ -54,16 +59,15 @@ render_prometheus() {
     done
 }
 render_brief() {
-    local i level failures=0 passes=0 noun=checks score_text="$score / 100"
+    local i level failures=0 passes=0 noun=checks
     (( count != 1 )) || noun=check
-    [[ $score != null ]] || score_text=unavailable
     for ((i=0;i<count;i++)); do
         case ${R_status[i]} in
             FAIL) failures=$((failures+1)) ;;
             PASS) passes=$((passes+1)) ;;
         esac
     done
-    printf 'Audit summary | profile %s | score %s\n' "$profile" "$score_text"
+    printf 'Audit summary | profile %s | score %s\n' "$profile" "$(score_label "$score")"
     printf '%d passed, %d failed, %d unknown, %d waived (%d %s)\n' "$passes" "$failures" "$unknowns" "$waived" "$count" "$noun"
     coverage_summary; printf '\n'
     for level in high medium low; do
@@ -82,11 +86,11 @@ render_text() {
         printf '%-7s %-14s ' "${R_status[i]}" "${R_id[i]}"; text_safe "${R_title[i]}"
         printf ' ['; text_safe "${R_observed[i]}"; printf ']\n'
     done
-    printf 'Score: %s / 100 (%s) | checks: %d | unknown: %d | waived: %d\n' "$score" "$grade" "$count" "$unknowns" "$waived"
+    printf 'Score: %s | checks: %d | unknown: %d | waived: %d\n' "$(score_label "$score" "$grade")" "$count" "$unknowns" "$waived"
     coverage_summary; printf '\n'
     for key in "${!CAT_TOTAL[@]}"; do
         value=$(category_score "$key")
-        printf '  %-12s %s / 100\n' "$key" "$value"
+        printf '  %-12s %s\n' "$key" "$(score_label "$value")"
     done
     if (( unknowns > 0 )); then printf 'Some checks need more evidence or manual review; see UNKNOWN rows above.\n'; fi
     printf 'Scope: local checks only; no certification or complete security guarantee.\n'
@@ -109,7 +113,7 @@ render_junit() {
 }
 render_markdown() {
     local i
-    printf '# SentryBash audit\n\nScore: **%s / 100 (%s)**. Profile: %s. Unknown: %d. Waived: %d.\n\n' "$score" "$grade" "$profile" "$unknowns" "$waived"
+    printf '# SentryBash audit\n\nScore: **%s**. Profile: %s. Unknown: %d. Waived: %d.\n\n' "$(score_label "$score" "$grade")" "$profile" "$unknowns" "$waived"
     coverage_summary; printf '\n\n'
     printf 'Local evidence only; no certification or complete security guarantee.\n\n'
     for ((i=0;i<count;i++)); do
@@ -139,7 +143,7 @@ main:has(#show-PASS:checked) article:not(.PASS){display:none}
 @media print{fieldset{display:none}}
 </style><header><h1>SentryBash audit evidence</h1></header><main><section class="summary" aria-label="Audit summary">
 HTML
-    printf '<h2>Score %s / 100 · Grade %s</h2><p>Profile: %s · Checks: %d · Unknown: %d · Waived: %d</p>\n' "$score" "$grade" "$profile" "$count" "$unknowns" "$waived"
+    printf '<h2>Score %s</h2><p>Profile: %s · Checks: %d · Unknown: %d · Waived: %d</p>\n' "$(score_label "$score" "$grade")" "$profile" "$count" "$unknowns" "$waived"
     printf '<p>'; coverage_summary; printf '</p>'
     printf '<p>Root: '; xml_string "$SB_ROOT"; printf '</p><p>Local configuration evidence; this report does not certify compliance.</p>'
     for key in "${!CAT_TOTAL[@]}"; do
