@@ -42,3 +42,5 @@ Freshness uses the timestamp in the signed audit ID. It depends on the clock of 
 ## Verify each host separately
 
 Give each host its own signing key and store its public key under that host's label in the review workstation's allowed-signers file. Replace `--identity release-team` with `--host-identities`. The review then verifies each packet against the identity matching its supplied host label. A packet signed only for worker-01 fails when submitted under web-01. Use distinct allowed keys for labels that must remain distinguishable.
+
+Attach a release summary to a change ticket with `--markdown`. The summary includes a host table, the control ID and status transition for each regression, and a list of affected hosts for every failing control.

@@ -31,7 +31,9 @@ review_command() (
                 (( $# >= 2 )) && [[ -n $2 ]] || die "Missing value for $1"
                 if [[ $1 == --allowed-signers ]]; then allowed=$2; else identity=$2; fi
                 shift 2 ;;
-            --json) format=json; shift ;;
+            --json|--markdown)
+                [[ $format == text ]] || die 'Select one review format'
+                format=${1#--}; shift ;;
             --fail-on-regression) gate=yes; shift ;;
             *) die "Unknown review option: $1" ;;
         esac
@@ -99,15 +101,17 @@ review_command() (
                    (([$prior[0].checks[].id]|sort)!=([.checks[].id]|sort))
                 then error("incompatible change packet") else . end |
                 ($prior[0].checks|map({key:.id,value:.status})|from_entries) as $old |
-                ([.checks[]|select(.status=="FAIL" and $old[.id]!="FAIL")]|length) as $failed |
-                ([.checks[]|select(.status=="UNKNOWN" and $old[.id]=="PASS")]|length) as $lost |
-                if $delta[0].newly_failing!=$failed or $delta[0].lost_passing_evidence!=$lost
-                then error("inconsistent regression counts") else $failed+$lost end
+                [.checks[]|select((.status=="FAIL" and $old[.id]!="FAIL") or
+                    (.status=="UNKNOWN" and $old[.id]=="PASS"))|{id,from:$old[.id],to:.status}] as $changes |
+                if $delta[0].newly_failing!=([$changes[]|select(.to=="FAIL")]|length) or
+                   $delta[0].lost_passing_evidence!=([$changes[]|select(.to=="UNKNOWN")]|length)
+                then error("inconsistent regression counts") else $changes end
              end) as $regressions |
             {host:$host, audit:$audit, profile, version, ids:([.checks[].id]|sort), selected:(.checks|length),
              statuses:(reduce .checks[].status as $s ({PASS:0,FAIL:0,UNKNOWN:0,WAIVED:0}; .[$s]+=1)),
              failing:[.checks[]|select(.status=="FAIL")|.id],
-             regressions:$regressions}
+             regressions:(if $regressions==null then null else ($regressions|length) end),
+             regression_details:$regressions}
         ' "$snapshot/report.json" >> "$temp/rows" || die "Invalid report for $label"
     done
     jq -s --arg identity "$identity" --arg verification "$verification" --arg scope "$same_scope" '
@@ -120,13 +124,27 @@ review_command() (
              |group_by(.id)|map({id:.[0].id,hosts:(map(.host)|sort)})
              |sort_by([-(.hosts|length),.id]))}
     ' "$temp/rows" > "$temp/review.json" || die 'Cannot assemble multi-host review'
-    if [[ $format == json ]]; then cat -- "$temp/review.json"; else
+    if [[ $format == json ]]; then cat -- "$temp/review.json"
+    elif [[ $format == markdown ]]; then
+        jq -r '
+            "# Linux rollout review", "",
+            ("Packets reviewed: "+(.hosts|length|tostring)+". Verification: "+.verification+"."),
+            "", "| Host | Selected | Failed | Unknown | Waived | Regressions |",
+            "| --- | ---: | ---: | ---: | ---: | ---: |",
+            (.hosts[]|"| `\(.host)` | \(.selected) | \(.statuses.FAIL) | \(.statuses.UNKNOWN) | \(.statuses.WAIVED) | \(.regressions // "unavailable") |"),
+            (if any(.hosts[]; .regressions>0) then "", "## Regressions", "",
+                (.hosts[] as $h | $h.regression_details[]? | "- `\($h.host)` · `\(.id)` · \(.from) → \(.to)") else empty end),
+            (if (.failing_controls|length)>0 then "", "## Failing controls", "",
+                (.failing_controls[]|"- `\(.id)` · "+(.hosts|map("`"+.+"`")|join(", "))) else empty end)
+        ' "$temp/review.json"
+    else
         jq -r '
             "Host review ("+(.hosts|length|tostring)+" packets)",
             (if .verification=="host" then "Verified a signer authorized for each host label."
              elif .verification=="shared" then "Verified signer: "+.verified_identity
              else "Checksums verified. Signer identity unchecked." end),
             (.hosts[]|"\(.host)  selected=\(.selected)  \(.statuses.FAIL) failed  \(.statuses.UNKNOWN) unknown  \(.statuses.WAIVED) waived  regressions=\(.regressions // "unavailable")"),
+            (.hosts[] as $h | $h.regression_details[]? | "  \($h.host)  \(.id)  \(.from) -> \(.to)"),
             (if (.failing_controls|length)>0 then "Failing controls by affected host count",
                 (.failing_controls[]|"\(.id)  \(.hosts|length)  \(.hosts|join(", "))") else empty end)
         ' "$temp/review.json"

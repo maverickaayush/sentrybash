@@ -49,6 +49,9 @@ with tempfile.TemporaryDirectory() as tmp:
     assert run('review',*hosts,*by_host,'--identity','team',expected=2) == ''
     assert result['verified_identity'] == 'team'
     assert [h['regressions'] for h in result['hosts']] == [1,0]
+    assert result['hosts'][0]['regression_details'] == [{'id':'SB-KERN-003','from':'PASS','to':'FAIL'}]
+    markdown = run('review',*hosts,'--markdown','--fail-on-regression',expected=1)
+    assert '## Regressions' in markdown and 'PASS → FAIL' in markdown and '`web`' in markdown
     assert result['failing_controls'] == [{'id':'SB-KERN-003','hosts':['web','worker']}]
     assert 'SB-KERN-003  2  web, worker' in run('review',*hosts)
     assert run('review',*hosts,'--identity','unknown','--allowed-signers',trust,expected=2) == ''
