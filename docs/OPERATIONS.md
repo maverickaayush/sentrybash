@@ -16,7 +16,7 @@ Use explicit per-user directories for local experimentation. Audit never creates
 
 ## Transactions
 
-Only file replacement is supported in this release. The ASLR fix writes `/etc/sysctl.d/60-sentrybash-aslr.conf` if the live/offline ASLR check fails. It never runs sysctl, reloads SSH, changes a firewall or deletes user data. The drop-in may be overridden by later distribution configuration; review effective configuration when activating it. If the running value already passes or cannot be read, the fix is skipped.
+File content replacement and permission restriction are supported in this release. Fourteen permission fixes preserve the file bytes and remove mode bits beyond the selected check limit. The ASLR fix writes `/etc/sysctl.d/60-sentrybash-aslr.conf` if the live/offline ASLR check fails. It never runs sysctl, reloads SSH, changes a firewall or deletes user data. The drop-in may be overridden by later distribution configuration; review effective configuration when activating it. If the running value already passes or cannot be read, the fix is skipped.
 
 Each transaction contains its selected root, state, entries, original backups, staged content and before/after SHA-256 + UID/GID/mode fingerprints. Before applying it checks that the target still matches the preview. Existing files use atomic replacement in the destination directory. One write per target per transaction is supported; duplicates are rejected. The implementation attempts rollback on ordinary errors, SIGINT, SIGTERM and normal exit without commit. SIGKILL cannot run a trap, so recover explicitly with undo.
 

@@ -1,6 +1,6 @@
 # SentryBash
 
-SentryBash helps Linux teams decide whether a maintenance change is ready to roll out. Development release **0.6.0**.
+SentryBash helps Linux teams decide whether a maintenance change is ready to roll out. Development release **0.7.0**.
 
 Audit the first host, compare its before-and-after evidence, and review signed results from additional machines on a disconnected workstation. Teams can identify a common failed control, block a rollout on new regressions, track critical-file drift and export metrics to existing monitoring. There is no account, telemetry, server or runtime Python dependency. Network access is used only by explicitly enabled alert channels.
 
@@ -42,7 +42,7 @@ From the source checkout, run `bash examples/maintenance.sh` to try the entire b
 - Offline multi-host review with shared failing controls, signed packet verification and a rollout regression gate. Review uses jq on the receiving machine.
 - Explain, expiring waivers and explicit opt-in audit history.
 - A file transaction engine with backups, before/after fingerprints, atomic replacement, interruption rollback, history and conflict-aware undo.
-- One automatic fix: an ASLR sysctl drop-in. It writes persistent configuration and **does not change the running kernel**.
+- Fifteen guided fixes: fourteen root-owned file permission restrictions and one persistent ASLR sysctl drop-in. The ASLR change **does not change the running kernel**.
 - A bounded critical-file and rotated-log baseline, read-only drift inspection and `watch once` with CPU, memory, disk, inode and failed SSH login observations. `digest` summarizes the last 24 hours.
 - Anchored hash-chained local events and explicitly configured webhook, Slack, Discord, Telegram or email alerts with deduplication and severity filtering.
 - Deterministic standalone script builder, `.deb`, manual, completion, disabled systemd timer/service templates and four-distribution CI configuration.
@@ -110,7 +110,7 @@ bash packaging/build-deb.sh
 
 The test suite uses fixtures, fake transports and temporary stores. It never hardens the host or sends real alerts. The matrix targets Debian 12/13 and Ubuntu 22.04/24.04. Container tests validate CLI/file behavior, not real systemd operation or SSH reconnect safety.
 
-To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.6.0_all.deb`. Try the installed two-host demo with `bash /usr/share/sentrybash/examples/rollout.sh`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
+To install the built development package deliberately: `sudo apt install ./dist/sentrybash_0.7.0_all.deb`. Try the installed two-host demo with `bash /usr/share/sentrybash/examples/rollout.sh`. The package does not enable monitoring or create baselines automatically. Removal leaves user-created state intact.
 
 Project scope and remaining gates: [implementation plan](docs/PLAN.md) and [v2 acceptance status](docs/V2-ACCEPTANCE.md). Threat model and security limitations: [SECURITY.md](SECURITY.md). Source concept: [docs/concept.txt](docs/concept.txt).
 

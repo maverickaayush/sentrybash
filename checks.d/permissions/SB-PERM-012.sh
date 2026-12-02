@@ -8,4 +8,8 @@ expected='root-owned with mode no broader than 644'
 why='Changes here can alter authentication and account policy.'
 remediation='Inspect ownership and remove excess permissions on /etc/pam.d/sshd after checking package defaults.'
 breaks='Preserve required service access and any site-specific delegation.'
+risk=safe
+fix_kind=mode
+fix_path=/etc/pam.d/sshd
+fix_mode=644
 audit() { check_file_policy /etc/pam.d/sshd 644; }

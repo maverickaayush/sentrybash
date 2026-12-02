@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-VERSION=0.6.0
+VERSION=0.7.0
 # State/config paths are data; configuration is never executed as shell code.
 SB_ROOT=/
 SB_STATE=/var/lib/sentrybash
@@ -104,7 +104,7 @@ live_only() {
 }
 load_check() {
     unset -f audit fix 2>/dev/null || true
-    id='' title='' category='' severity='' expected='' why='' remediation='' breaks='' fix_kind='' fix_path='' fix_content=''
+    id='' title='' category='' severity='' expected='' why='' remediation='' breaks='' fix_kind='' fix_path='' fix_content='' fix_mode=''
     reference='CIS Linux hardening guidance; exact benchmark mapping not verified'
     risk=manual
     # shellcheck disable=SC1090

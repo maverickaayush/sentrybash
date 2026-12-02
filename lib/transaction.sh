@@ -63,7 +63,7 @@ transaction_exit() {
     exit "$code"
 }
 transaction_apply_file() {
-    local path=$1 content=$2 index=$3 entry before after current existing saved_path
+    local path=$1 content=$2 index=$3 mode=${4:-} entry before after current existing saved_path
     # This release plans one write per target; reject duplicates before mutation.
     for existing in "$TX_DIR"/entries/*; do
         [[ -f $existing/path ]] || continue
@@ -81,9 +81,11 @@ transaction_apply_file() {
     fi
     if [[ $before != ABSENT ]]; then
         cp -a -- "$entry/backup" "$entry/staged" || die 'Staging failed'
-        chmod u+w -- "$entry/staged"
-        printf '%s' "$content" > "$entry/staged"
-        chmod --reference="$entry/backup" -- "$entry/staged"
+        if [[ -n $mode ]]; then chmod "$mode" -- "$entry/staged"; else
+            chmod u+w -- "$entry/staged"
+            printf '%s' "$content" > "$entry/staged"
+            chmod --reference="$entry/backup" -- "$entry/staged"
+        fi
     else printf '%s' "$content" > "$entry/staged"; chmod 644 -- "$entry/staged"; fi
     after=$(file_signature "$entry/staged") || die 'Cannot fingerprint staged file'
     atomic_text "$entry/path" "$path"
@@ -193,7 +195,7 @@ undo_command() {
 }
 harden_command() {
     local profile=server only='' dry_run=no yes=no file answer path before temp index=0
-    local id title category severity expected why remediation breaks reference risk fix_kind fix_path fix_content status observed
+    local id title category severity expected why remediation breaks reference risk fix_kind fix_path fix_content fix_mode status observed
     while (( $# )); do
         case $1 in
             --profile|--only|--root|--state-dir)
@@ -216,11 +218,11 @@ harden_command() {
     [[ $dry_run == yes || $SB_ROOT != / || $EUID == 0 ]] || die 'Live host hardening requires root; use --dry-run to preview'
     local input_fd
     exec {input_fd}<&0
-    local -a paths=() contents=() ids=() signatures=()
+    local -a paths=() contents=() ids=() signatures=() modes=()
     while IFS= read -r file; do
         load_check "$file"
         [[ -z $only || ,$only, == *,$id,* ]] || continue
-        if [[ $fix_kind != file ]]; then
+        if [[ $fix_kind != file && $fix_kind != mode ]]; then
             if [[ -n $only ]]; then printf 'MANUAL %s: %s\n' "$id" "$remediation"; fi
             continue
         fi
@@ -231,6 +233,15 @@ harden_command() {
         path="${SB_ROOT%/}$fix_path"
         validate_target "$path" preview
         before=$(file_signature "$path") || die 'Cannot inspect proposed target'
+        if [[ $fix_kind == mode ]]; then
+            [[ -f $path && $(stat -c %u -- "$path") == 0 ]] || { printf 'SKIP %s: target missing or not root-owned\n' "$id"; continue; }
+            [[ $fix_mode =~ ^(600|640|644)$ ]] || die 'Invalid bundled mode fix'
+            local current_mode
+            current_mode=$(stat -c %a -- "$path")
+            printf -v fix_mode '%03o' "$((8#$current_mode & 8#$fix_mode))"
+            if [[ $current_mode == "$fix_mode" ]]; then printf 'SKIP %s: mode already restricted\n' "$id"; continue; fi
+            printf '%s mode %s -> %s\n' "$path" "$current_mode" "$fix_mode"
+        else
         temp=$(mktemp) || die 'Cannot prepare diff'
         printf '%s' "$fix_content" > "$temp"
         if [[ -e $path ]]; then
@@ -240,6 +251,7 @@ harden_command() {
         fi
         rm -f -- "$temp"
         if [[ -e $path ]] && [[ $(cat -- "$path") == "${fix_content%$'\n'}" ]]; then printf 'SKIP %s: persistent content already configured\n' "$id"; continue; fi
+        fi
         if [[ $dry_run == no ]]; then
             if [[ $risk != safe || $yes != yes ]]; then
                 [[ -t $input_fd ]] || die 'Interactive confirmation required (safe fixes may use --yes)'
@@ -248,7 +260,7 @@ harden_command() {
                 [[ $answer == y || $answer == Y ]] || continue
             fi
         fi
-        paths+=("$path"); contents+=("$fix_content"); ids+=("$id"); signatures+=("$before")
+        paths+=("$path"); contents+=("$fix_content"); ids+=("$id"); signatures+=("$before"); modes+=("$fix_mode")
     done < <(check_files)
     exec {input_fd}<&-
     if (( ${#paths[@]} == 0 )); then echo 'No automatic file changes selected.'; return; fi
@@ -256,8 +268,8 @@ harden_command() {
     transaction_begin
     for ((index=0;index<${#paths[@]};index++)); do
         [[ $(file_signature "${paths[index]}") == "${signatures[index]}" ]] || die 'Target changed since preview'
-        transaction_apply_file "${paths[index]}" "${contents[index]}" "$((index+1))"
+        transaction_apply_file "${paths[index]}" "${contents[index]}" "$((index+1))" "${modes[index]}"
     done
     transaction_commit
-    echo 'Persistent configuration written only; running kernel settings were not changed. Review and activate during maintenance or reboot.'
+    echo 'Planned file changes committed. Use undo --last to restore their prior contents and permissions.'
 }
