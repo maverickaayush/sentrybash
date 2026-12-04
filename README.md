@@ -47,6 +47,8 @@ From the source checkout, run `bash examples/maintenance.sh` to try the entire b
 - A file transaction engine with backups, before/after fingerprints, atomic replacement, interruption rollback, history and conflict-aware undo.
 - A guarded SSH password-authentication change for an installed package on a console-backed VM: 120-second timed rollback, reboot recovery, distinct-session confirmation and undo with SSH reload.
 - Sixteen guided fixes: fifteen root-owned file permission restrictions and one persistent ASLR sysctl drop-in. The ASLR change **does not change the running kernel**.
+
+See [Guided remediation and scheduled monitoring](docs/GUIDED-REMEDIATION.md) for all 16 checks, menu paths, undo and systemd timer setup.
 - A bounded critical-file and rotated-log baseline, read-only drift inspection and `watch once` with CPU, memory, disk, inode and failed SSH login observations. `digest` summarizes the last 24 hours.
 - An interactive terminal menu for local and remote audits, HTML browser reports, guided 1–10 machine collection, per-machine preview/apply/re-audit, monitoring, evidence, waivers and a disposable VM lab (when QEMU and a prepared image are available). The SSH prompt accepts `user@host`, `ssh user@host` and `ssh -p PORT user@host`.
 
