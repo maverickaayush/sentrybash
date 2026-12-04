@@ -61,6 +61,8 @@ Main menu **3**. Enter `VM1_USER@VM1_HOST`, port `22`, and a private report dire
 
 Main menu **5** lists the two workstation audit records from step 1 with timestamps and scores. Single-SSH and fleet reports remain in their separate report directories; menu 5 is personal local audit history.
 
+To demonstrate rollback after the before/after comparison, audit a VM again with menu **2**, then choose **4 Undo a recorded fix**. The menu shows transaction IDs and status. Enter the ID of the committed demo fix, type **`UNDO`**, and show the follow-up audit returning that finding to FAIL. On the workstation, **7 → 5 → 2** shows local transaction history and **7 → 5 → 3** undoes the last local change.
+
 ### Optional: VM safety lab (menu 6)
 
 You can skip menu **6** in the presentation. It manages disposable QEMU VMs: start a prepared local image, list local slots, open a serial console, or stop a slot. Its purpose is to create isolated machines for trying risky checks and SSH changes with a recovery console. Your demo VMs already run on the SSH server, so this menu does not manage those remote guest slots from the workstation. Open a guest console through the server's console session; detach with **Ctrl-A, D**.

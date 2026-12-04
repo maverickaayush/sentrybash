@@ -289,9 +289,9 @@ interactive_choose_remote_fix() {
     done
 }
 interactive_after_remote() {
-    local target=$1 port=$2 output=$3 mode=${4:-single} choice ids answer package
+    local target=$1 port=$2 output=$3 mode=${4:-single} choice ids answer package transaction
     printf '\nMachine: %s (SSH port %s)\n' "$target" "$port"
-    read -r -p '1) Preview/apply a supported file fix  2) Guard SSH  3) Test timed SSH rollback  0) Back: ' choice || return
+    read -r -p '1) Preview/apply a supported file fix  2) Guard SSH  3) Test timed SSH rollback  4) Undo a recorded fix  0) Back: ' choice || return
     case $choice in
         1)
             if ! ssh -n -o StrictHostKeyChecking=yes -p "$port" "$target" 'test -x /usr/bin/sentrybash'; then
@@ -322,8 +322,20 @@ interactive_after_remote() {
             local -a options=(--port "$port")
             [[ -z $package ]] || options+=(--package "$package")
             interactive_run remote rollback-test "$target" "${options[@]}" ;;
+        4)
+            ssh -tt -o StrictHostKeyChecking=yes -p "$port" "$target" 'sudo sentrybash history' || return
+            read -r -p 'Transaction ID to undo (blank cancels): ' transaction || return
+            [[ -n $transaction ]] || return 0
+            [[ $transaction =~ ^tx-[0-9]{8}T[0-9]{6}Z-[A-Za-z0-9]{8}$ ]] || { printf 'Invalid transaction ID.\n'; return; }
+            read -r -p "Type UNDO to restore transaction $transaction on $target: " answer || return
+            [[ $answer == UNDO ]] || return 0
+            ssh -tt -o StrictHostKeyChecking=yes -p "$port" "$target" "sudo sentrybash undo $transaction" || return
+            if [[ $mode == fleet ]]; then
+                INTERACTIVE_CHANGED=yes
+                printf 'Undo completed. Finish selecting machines to re-audit the fleet.\n'
+            else interactive_reaudit_remote "$target" "$port" "$output"; fi ;;
         0) return ;;
-        *) printf 'Choose 0 through 3.\n' ;;
+        *) printf 'Choose 0 through 4.\n' ;;
     esac
 }
 interactive_reaudit_remote() {
