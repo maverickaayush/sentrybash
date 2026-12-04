@@ -30,7 +30,7 @@ The multi-host exercises used local fixture roots and signing keys created for t
 
 ## November 30, 2026 · Initial development validation
 
-Development work began at 13:53:40 UTC and continued beyond 14:42 UTC (more than 48 minutes). Project location: `/home/aayush-yadav/sentrybash`.
+Development work began at 13:53:40 UTC and continued beyond 14:42 UTC (more than 48 minutes). Project location: local workspace.
 
 ## Passed
 

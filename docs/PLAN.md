@@ -91,7 +91,7 @@ Minimum release gates: all 40 checks reviewed; strict read-only audit; no eval; 
 
 ## Execution status — 2026-11-30 development session
 
-The project lives at `/home/aayush-yadav/sentrybash`. The initial six-check foundation was expanded during the requested sustained work session. These are implementation states, not declarations that the weekly release gates are complete.
+The project lives in the local workspace. The initial six-check foundation was expanded during the requested sustained work session. These are implementation states, not declarations that the weekly release gates are complete.
 
 | Milestone | Implemented | Remaining gate |
 |---|---|---|

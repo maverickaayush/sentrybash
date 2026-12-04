@@ -1,35 +1,35 @@
 # Live demo: workstation, one SSH host, monitoring, three-host fixes
 
-Run the menu from `/home/aayush-yadav/sentrybash` on the workstation.
+Run the menu from the project checkout on the workstation.
 
 | Role | SSH destination | Login |
 |---|---|---|
-| Physical server | `tenebris@10.12.93.127` | SSH key; server sudo password for fixes |
-| VM 1 | `sentrylab@sentrybash-lab` | SSH key; lab sudo needs no password |
-| VM 2 | `sentrylab@sentrybash-vm-01` | SSH key; lab sudo needs no password |
+| Physical server | `SERVER_USER@SERVER_HOST` | SSH key; server sudo password for fixes |
+| VM 1 | `VM1_USER@VM1_HOST` | SSH key; lab sudo credentials |
+| VM 2 | `VM2_USER@VM2_HOST` | SSH key; lab sudo credentials |
 
-Both VMs run under QEMU on the Tenebris laptop/server at `10.12.93.127`; they are guests on that machine, not on the workstation running this menu. The two VMs do not need SSH passwords from this workstation. Their serial-console username is `sentrylab`; retrieve the generated console password in your own terminal with `ssh tenebris@10.12.93.127 'cat ~/sentrybash-vm-lab/console-password'`. Use the physical server's sudo password you already used for installation. Enter passwords only at SSH/sudo prompts, never in a destination field.
+The VMs run under QEMU on the server host, not on the workstation running this menu. Fill in the SSH aliases or `USER@HOST` values for your own lab. Retrieve console credentials through your own trusted channel. Enter passwords only at SSH/sudo prompts, never in a destination field.
 
 ## Prepare just before the demo
 
-The physical server's installed package supports `SB-PERM-069`; its dry run previews `/etc/nftables.conf mode 755 -> 644` without changing the file. The AUTO/MANUAL picker runs on the workstation controller. A newer package with the same fix and the updated picker is staged on the server, but installing it there is not needed for this demo.
+Install the current package on the physical server before the demo if you want to apply fixes there. Confirm its `SB-PERM-069` dry run shows `/etc/nftables.conf mode 755 -> 644` without changing the file. The AUTO/MANUAL picker runs on the workstation controller.
 
-Confirm the three targets respond. Their hostnames should be `tenebris-server`, `sentrybash-lab`, and `sentrybash-vm-01`:
+Confirm the three targets respond and note their hostnames:
 
 ```bash
-ssh tenebris@10.12.93.127 hostname
-ssh sentrylab@sentrybash-lab hostname
-ssh sentrylab@sentrybash-vm-01 hostname
+ssh SERVER_USER@SERVER_HOST hostname
+ssh VM1_USER@VM1_HOST hostname
+ssh VM2_USER@VM2_HOST hostname
 ```
 
 Stage one reversible finding on each disposable VM. Mode `664` adds root-group write access, which the checks flag. The commands change permissions only, not file contents:
 
 ```bash
-ssh sentrylab@sentrybash-lab 'sudo chmod 664 /etc/shells'
-ssh sentrylab@sentrybash-vm-01 'sudo chmod 664 /etc/shells'
+ssh VM1_USER@VM1_HOST 'sudo chmod 664 /etc/shells'
+ssh VM2_USER@VM2_HOST 'sudo chmod 664 /etc/shells'
 ```
 
-The workstation, physical server and first VM already have `/etc/nftables.conf` mode `755`, a real `SB-PERM-069` failure. The guided fix restricts it to `644`; it does not edit or reload firewall rules. If you stop before fixing the VMs, restore their modes with `ssh sentrylab@sentrybash-lab 'sudo chmod 644 /etc/shells'` and `ssh sentrylab@sentrybash-vm-01 'sudo chmod 644 /etc/shells'`.
+Stage a real `SB-PERM-069` finding on any host where `/etc/nftables.conf` is mode `755`. The guided fix restricts it to `644`; it does not edit or reload firewall rules. If you stop before fixing the VMs, restore their modes with `ssh VM1_USER@VM1_HOST 'sudo chmod 644 /etc/shells'` and `ssh VM2_USER@VM2_HOST 'sudo chmod 644 /etc/shells'`.
 
 ## Exact menu order
 
@@ -44,15 +44,15 @@ Start `./sentrybash.sh interactive`.
 
 ### 2. One SSH machine audit and fix
 
-Main menu **2**. Destination `sentrylab@sentrybash-lab`; accept port `22`; report directory `/home/aayush-yadav/sentrybash-demo-single`. Choose **Y** to create HTML and **Y** to open it. At the per-machine menu choose **1 Preview/apply a supported file fix**. The failed checks are listed as **AUTO** or **MANUAL**. First choose the number beside **`SB-MNT-003 MANUAL`** to show its mount-specific guidance, then choose the number beside **`SB-PERM-069 AUTO`**. Check the preview says `/etc/nftables.conf mode 755 -> 644`, then type **`APPLY`**. SentryBash re-audits the VM and prints the finding change. Choose **Y**, then **Y** to open the updated HTML.
+Main menu **2**. Enter `VM1_USER@VM1_HOST`; accept port `22`; choose a private report directory. Choose **Y** to create HTML and **Y** to open it. At the per-machine menu choose **1 Preview/apply a supported file fix**. Failed checks appear as **AUTO** or **MANUAL**. Select a manual finding to read guidance, then select `SB-PERM-069 AUTO`. Review the mode preview and type **`APPLY`**. SentryBash re-audits the VM and offers the updated HTML.
 
 ### 3. Remote monitoring sample
 
-Main menu **3**. Destination `sentrylab@sentrybash-lab`; port `22`; report directory `/home/aayush-yadav/sentrybash-demo-monitor`; choose **1 One sample**. It checks CPU, memory, disk, inode and recent failed-SSH activity against alert thresholds, then saves any anomaly or “No resource or login anomaly observed.” It does not display raw utilization. Choice **2** is a foreground 24-hour trial that repeats samples every five minutes; it keeps the command running, so use one sample in the live presentation.
+Main menu **3**. Enter `VM1_USER@VM1_HOST`, port `22`, and a private report directory; choose **1 One sample**. It checks CPU, memory, disk, inode and recent failed-SSH activity against alert thresholds, then saves any anomaly or “No resource or login anomaly observed.” Choice **2** is a foreground 24-hour trial that repeats samples every five minutes.
 
 ### 4. Audit three machines and fix one finding on each
 
-1. Main menu **4**, count **3**. Enter `tenebris@10.12.93.127`, `sentrylab@sentrybash-lab`, `sentrylab@sentrybash-vm-01` in that order; accept port `22` each time. Choose **3** simultaneous audits and report directory `/home/aayush-yadav/sentrybash-demo-fleet`. Choose **Y** to make HTML and **Y** to open it.
+1. Main menu **4**, count **3**. Enter `SERVER_USER@SERVER_HOST`, `VM1_USER@VM1_HOST`, and `VM2_USER@VM2_HOST`; accept port `22` each time. Choose **3** simultaneous audits and a private report directory. Choose **Y** to make HTML and **Y** to open it.
 2. Choose machine **1** (physical server) → fix **1** → the number beside **`SB-PERM-069 AUTO`**. Enter the physical server's sudo password at its prompt. Verify `/etc/nftables.conf mode 755 -> 644`, type **`APPLY`**, and enter the sudo password again if prompted.
 3. Choose machine **2** → fix **1** → the number beside **`SB-PERM-019 AUTO`**. Verify `/etc/shells mode 664 -> 644`; type **`APPLY`**. Repeat for machine **3** with `SB-PERM-019`.
 4. Choose machine **0** to finish. SentryBash re-audits all three and creates `summary-before.json`, `summary.json`, and `comparison.html` in the fleet report directory. Choose **Y** to open the comparison. The selected findings should change from FAIL to PASS.
@@ -63,7 +63,7 @@ Main menu **5** lists the two workstation audit records from step 1 with timesta
 
 ### Optional: VM safety lab (menu 6)
 
-You can skip menu **6** in the presentation. It manages disposable QEMU VMs: start a prepared local image, list local slots, open a serial console, or stop a slot. Its purpose is to create isolated machines for trying risky checks and SSH changes with a recovery console. Your demo VMs already run on the Tenebris laptop/server, so menu 6 does not start or manage those remote guest slots from the workstation. Open either console through the host with `ssh -tt tenebris@10.12.93.127 'screen -r sentrybash-lab'` or `ssh -tt tenebris@10.12.93.127 'screen -r sentrybash-vm-01'`; detach with **Ctrl-A, D**. The console is available if an SSH experiment needs recovery.
+You can skip menu **6** in the presentation. It manages disposable QEMU VMs: start a prepared local image, list local slots, open a serial console, or stop a slot. Its purpose is to create isolated machines for trying risky checks and SSH changes with a recovery console. Your demo VMs already run on the SSH server, so this menu does not manage those remote guest slots from the workstation. Open a guest console through the server's console session; detach with **Ctrl-A, D**.
 
 ### 7. Checks, monitoring, records and evidence
 
