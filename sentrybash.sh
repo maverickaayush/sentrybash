@@ -33,6 +33,16 @@ source "$BASE_DIR/report/render.sh"
 source "$BASE_DIR/lib/history.sh"
 # shellcheck source=lib/review.sh
 source "$BASE_DIR/lib/review.sh"
+# shellcheck source=lib/remote.sh
+source "$BASE_DIR/lib/remote.sh"
+# shellcheck source=lib/ssh_guard.sh
+source "$BASE_DIR/lib/ssh_guard.sh"
+# shellcheck source=lib/vm_lab.sh
+source "$BASE_DIR/lib/vm_lab.sh"
+# shellcheck source=lib/interactive_tools.sh
+source "$BASE_DIR/lib/interactive_tools.sh"
+# shellcheck source=lib/interactive.sh
+source "$BASE_DIR/lib/interactive.sh"
 # shellcheck source=lib/cli.sh
 source "$BASE_DIR/lib/cli.sh"
 main "$@"

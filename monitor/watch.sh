@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 watch_command() {
     local action=${1:-} drift_output resource_output ssh_output severity=medium summary
-    [[ -n $action ]] || die 'watch requires once or test-alert'; shift
+    [[ -n $action ]] || die 'watch requires once, sample or test-alert'; shift
     while (( $# )); do
         case $1 in
             --root|--state-dir|--config-dir)
@@ -11,7 +11,16 @@ watch_command() {
             *) die 'Unknown watch option' ;;
         esac
     done
-    [[ $action == once || $action == test-alert ]] || die 'watch supports once or test-alert; enable/disable units are not implemented'
+    [[ $action == once || $action == sample || $action == test-alert ]] || die 'watch supports once, sample or test-alert; enable/disable units are not implemented'
+    if [[ $action == sample ]]; then
+        [[ $SB_ROOT == / ]] || die 'Live monitoring sample requires the running host'
+        resource_output=$(resource_collect) || die 'Resource sample failed'
+        ssh_output=$(ssh_failure_collect) || die 'SSH login sample failed'
+        [[ -z $resource_output ]] || printf '%s\n' "$resource_output"
+        [[ -z $ssh_output ]] || printf '%s\n' "$ssh_output"
+        [[ -n $resource_output || -n $ssh_output ]] || printf 'No resource or login anomaly observed\n'
+        return
+    fi
     if [[ $action == once ]]; then baseline_load; fi
     private_directory "$SB_STATE" yes
     load_alert_config

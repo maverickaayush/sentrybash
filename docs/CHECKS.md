@@ -164,4 +164,4 @@
 | SB-MNT-014 | mounts | /sys restricts set-ID privilege changes |
 | SB-MNT-015 | mounts | /sys restricts direct program execution |
 
-Use `sentrybash explain ID` for expectations, remediation and risk. Fifteen checks have guided fixes. Fourteen restrict permissions on root-owned files, and SB-KERN-003 writes a persistent ASLR drop-in without runtime activation.
+Use `sentrybash explain ID` for expectations, remediation and risk. Sixteen checks have guided fixes. Fifteen restrict permissions on root-owned files, and SB-KERN-003 writes a persistent ASLR drop-in without runtime activation.

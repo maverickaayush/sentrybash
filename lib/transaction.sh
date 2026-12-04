@@ -58,7 +58,9 @@ transaction_exit() {
     if [[ ${TX_ACTIVE:-no} == yes ]]; then
         (( code != 0 )) || code=2
         printf 'Transaction interrupted; attempting rollback: %s\n' "$TX_ID" >&2
-        if (transaction_restore "$TX_DIR"); then :; else printf 'Rollback needs attention: sentrybash undo %s --state-dir %s\n' "$TX_ID" "$SB_STATE" >&2; fi
+        if (transaction_restore "$TX_DIR"); then
+            if [[ ${TX_SSH_RELOAD:-no} == yes ]]; then ssh_guard_reload || printf 'SSH service reload needs attention after rollback\n' >&2; fi
+        else printf 'Rollback needs attention: sentrybash undo %s --state-dir %s\n' "$TX_ID" "$SB_STATE" >&2; fi
     fi
     exit "$code"
 }
@@ -184,12 +186,25 @@ history_command() {
     done
 }
 undo_command() {
-    local wanted=$1
+    local wanted=$1 guarded=no
     private_directory "$SB_STATE" || die 'State directory missing'
     lock_store "$SB_STATE"
     private_directory "$SB_STATE/transactions" || die 'No transactions'
     resolve_transaction "$wanted"
+    if [[ -e $TX_DIR/ssh-guard || -L $TX_DIR/ssh-guard ]]; then private_file "$TX_DIR/ssh-guard"; guarded=yes; fi
     transaction_restore "$TX_DIR"
+    if [[ $guarded == yes ]]; then ssh_guard_reload; fi
+    if [[ -e $(ssh_guard_marker) ]]; then
+        ssh_guard_read
+        if [[ $GUARD_TX == "${TX_DIR##*/}" ]]; then
+            [[ $guarded == yes ]] || ssh_guard_reload
+            unlink -- "$(ssh_guard_marker)"
+            unlock_store
+            ssh_guard_cleanup
+            printf 'Reverted guarded SSH configuration and cancelled its timer\n'
+            return
+        fi
+    fi
     printf 'Reverted transaction %s\n' "${TX_DIR##*/}"
     unlock_store
 }

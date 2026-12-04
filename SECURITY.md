@@ -1,6 +1,6 @@
 # Security status
 
-SentryBash 0.7.0 is development software. Do not run unreviewed check files as root. The modular catalogue is trusted executable Bash, not a plugin sandbox. The single-file build embeds that same code.
+SentryBash 0.8.0 is development software. Do not run unreviewed check files as root. The modular catalogue is trusted executable Bash, not a plugin sandbox. The single-file build embeds that same code.
 
 ## Threat model
 
@@ -10,7 +10,7 @@ Tests use fixtures and fake network transports. Audit containers run with a read
 
 Known limits: SHA-256 metadata fingerprints are incomplete for ACL/xattrs; real power-cut durability is unvalidated despite file/directory write barriers; external configuration managers do not share the lock; trusted-user/root modification can defeat local state and event anchors; reports are unsigned; several controls require manual review. Private config stores require appropriate privileges. A compromised root account defeats this local tool.
 
-No eval, telemetry, arbitrary inverse-command execution, automatic package removal, password hash export or SSH/firewall changes are implemented. Alerts are opt-in and do send summary data to the configured endpoint. Never configure a destination you have not reviewed.
+No eval, telemetry, arbitrary inverse-command execution, automatic package removal or password hash export is implemented. A guarded SSH password-authentication change is available only from an installed package with explicit key/console assertions; firewall mutation is unavailable. The guard has focused Ubuntu 24.04 VM proof, not the complete platform and failure matrix. Alerts are opt-in and send summary data to the configured endpoint. Never configure a destination you have not reviewed.
 
 ## Reporting a vulnerability
 

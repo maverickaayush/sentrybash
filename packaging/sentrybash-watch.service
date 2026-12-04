@@ -5,6 +5,7 @@ ConditionPathExists=/var/lib/sentrybash/baseline.current
 
 [Service]
 Type=oneshot
+CPUAccounting=yes
 User=root
 Group=root
 UMask=0077

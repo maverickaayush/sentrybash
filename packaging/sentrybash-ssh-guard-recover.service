@@ -1,0 +1,13 @@
+[Unit]
+Description=Revert an unconfirmed SentryBash SSH change after reboot
+ConditionPathExists=/var/lib/sentrybash/ssh-guard-pending
+After=local-fs.target
+Before=ssh.service sshd.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/install -d -m 0755 /run/sshd
+ExecStart=/usr/bin/sentrybash ssh-guard expire --boot
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,82 @@
+SentryBash 0.8.0 booted-VM validation, 2026-12-03/04 UTC
+
+Lab: Ubuntu 24.04 official cloud image in QEMU/KVM, 2 vCPU, 2 GiB RAM,
+private qcow2 overlay, cloud-init seed, independent serial console.
+Image SHA256SUMS verification: noble-server-cloudimg-amd64.img: OK
+Guest ED25519 host key verified against the serial-console fingerprint.
+Fresh SSH key login: succeeded. sudo -n: succeeded. ssh.service: active.
+
+Guarded SSH tests:
+- Initial passwordauthentication: yes; guard drop-in absent.
+- Apply with 20-second deadline: drop-in present, sshd -t passed,
+  effective passwordauthentication no, timer active.
+- Withhold confirmation: timer removed drop-in, effective policy returned
+  to yes, guard state cleared, timer service Result=success. Fresh SSH login succeeded.
+- Apply with 60-second deadline, attempt confirm from applying connection:
+  rejected with "Confirmation requires a distinct new SSH connection".
+- Confirm from fresh connection: succeeded; timer inactive; effective no.
+- Undo confirmed transaction: drop-in removed and effective yes after reload.
+- Apply pending guard, reboot VM: boot recovery restored original policy,
+  removed drop-in and cleared guard. Fresh SSH login succeeded.
+- First reboot trial found /run/sshd missing during early recovery;
+  a runtime directory setup was added to both guard units. Repeated reboot trial:
+  recovery service Result=success, ExecMainStatus=0.
+- The guided remote rollback test exposed a second /run/sshd fault: having both
+  ssh.service and the one-shot guard units declare RuntimeDirectory=sshd let
+  systemd remove the shared directory after guard expiry. Fresh SSH logins then
+  closed immediately although ssh.service remained active. The independent
+  serial console restored /run/sshd, and a fresh SSH login succeeded.
+- Both guard units now create /run/sshd with ExecStartPre without owning its
+  systemd runtime-directory lifecycle. Reinstalled package, reran a 20-second
+  guided rollback test: fresh login passed during the change and afterward,
+  drop-in removed, timer inactive, passwordauthentication yes, /run/sshd
+  present, guard service Result=success and ExecMainStatus=0.
+
+Monitoring tests:
+- Packaged watch and digest timers enabled on the booted VM.
+- Normal Ubuntu /etc/sysctl.d symlink initially blocked baseline creation;
+  bounded in-tree link tracking fixed it.
+- Active auth.log/syslog content initially caused false drift; current logs
+  now track metadata, while rotated logs remain hashed. Replaced baseline:
+  drift=0, watch service Result=success, CPUAccounting=yes.
+- systemd-analyze security for watch service: exposure 3.7 OK.
+- One injected CPU load: HIGH CPU usage 100%.
+- One injected memory load: HIGH memory usage 93%.
+- Six invalid-user SSH attempts: HIGH failed SSH logins 12 in five minutes.
+- Trial report matched one event of each type within five minutes (1/1 each).
+- At 10,160 seconds, 32 samples and 29 accounted watch runs used 70.434 CPU
+  seconds, an average of 0.693% of one core. The final 24-hour window remains
+  pending.
+- A package reinstall shifted the original relative OnActiveSec finalization
+  timer. It was replaced with the absolute calendar timer
+  sentrybash-monitor-trial-complete.timer for 2026-12-05 04:41:03 UTC. A
+  subsequent systemd daemon-reload did not change the deadline.
+- systemd journal records per-run CPU time; clean observed runs used about
+  1.4 to 2.1 CPU seconds. The 24-hour average and ten independent events per
+  type are not established yet. The 24-hour trial start is recorded under
+  /var/lib/sentrybash/monitor-trials/ on the disposable VM.
+
+Read-only remote workflow on the physical host:
+- Verified host-key fingerprint independently, then password-authenticated.
+- Added the operator-approved public key and verified a fresh key login.
+- Full 159-check audit: 7.73 seconds end to end, score 61, 18 FAIL, 39 UNKNOWN.
+- Repeated audit: no finding-status changes.
+- Two-host fleet pilot (physical host and VM), two selected automated checks:
+  both hosts returned score 100 and zero UNKNOWN; summary.json created.
+
+Additional live demo validation:
+- A second Ubuntu guest was started in managed VM slot 1 while the original
+  guest remained running; a third temporary guest in slot 2 was stopped without
+  affecting slot 1. Both guests and the physical server passed a three-host
+  parallel audit.
+- Three full root audits on the original 2-vCPU/2-GiB guest took 8.813,
+  8.845 and 8.680 seconds end to end over SSH (159 checks each).
+- Both disposable guests: /etc/shells mode 0666 -> SB-PERM-019 FAIL/score 0;
+  dry-run preview -> mode 0644 transaction -> PASS/score 100 on re-audit.
+  SSH remained active, port 22 listened on IPv4/IPv6, no failed units were
+  reported. The guided fleet menu saved a before/after HTML comparison.
+
+Limits: focused VM proof only. No firewall mutation, custom-port/IPv6/Match
+matrix, forced storage/power-loss failure, or three-distribution acceptance
+run was performed. The physical host's SSH and firewall configuration was
+not changed.

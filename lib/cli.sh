@@ -2,6 +2,7 @@
 usage() {
     cat <<'HELP'
 SentryBash — Linux audit, change verification and rollout review
+  interactive                                guided terminal menu
   audit [--profile server|lab] [--category CATEGORY|--only ID,ID|--policy FILE] [--root DIRECTORY]
         [--brief|--json|--junit|--markdown|--html FILE|--prometheus FILE] [--fail-under 0..100]
         [--record --state-dir DIRECTORY] [--config-dir DIRECTORY]
@@ -10,6 +11,7 @@ SentryBash — Linux audit, change verification and rollout review
   list [--categories] [--category CATEGORY] [--search TEXT] [--severity high|medium|low]
   explain CHECK-ID
   harden [--dry-run] [--yes] [--only ID,ID] [--root DIRECTORY] [--state-dir DIRECTORY]
+  ssh-guard preview|apply|confirm|status [--key-verified --console-ready] [--seconds N]
   undo TXN-ID|--last [--state-dir DIRECTORY]
   history [--audits] [--state-dir DIRECTORY]
   evidence DIRECTORY [--before ID] [--audit ID] [--sign-key FILE] [--state-dir DIRECTORY]
@@ -18,12 +20,18 @@ SentryBash — Linux audit, change verification and rollout review
          [--allowed-signers FILE (--identity NAME|--host-identities)] [--max-age-hours N] [--require-same-scope] [--policy FILE]
          Use --inventory FILE --packets DIRECTORY in place of --host arguments.
   compare BEFORE-ID AFTER-ID|latest [--json] [--fail-on-regression] [--state-dir DIRECTORY]
+  remote audit USER@HOST --output DIRECTORY [--port N] [--profile server|lab] [--only ID,ID] [--control-path SOCKET]
+  remote sample USER@HOST --output DIRECTORY [--port N] [--control-path SOCKET]
+  remote trial USER@HOST --output DIRECTORY [--duration-seconds N] [--interval-seconds N] [--control-path SOCKET]
+  remote rollback-test USER@HOST [--port N] [--package REMOTE_DEB] [--seconds 15..600]
+  fleet audit INVENTORY --output DIRECTORY [--parallel 1..10] [--port N] [--profile server|lab] [--only ID,ID] [--control-path SOCKET]
+  vm-lab start IMAGE [--count 1..10] [--memory-mb N] [--seed ISO] | status | console INDEX | stop INDEX
   report [--audit ID] [--json|--html FILE] [--state-dir DIRECTORY]
   baseline create|show [--replace] [--root DIRECTORY] [--state-dir DIRECTORY]
   drift [--root DIRECTORY] [--state-dir DIRECTORY]
   events append TEXT|verify|show [--state-dir DIRECTORY]
   digest [--state-dir DIRECTORY] [--output FILE]
-  watch once|test-alert [--root DIRECTORY] [--state-dir DIRECTORY] [--config-dir DIRECTORY]
+  watch once|sample|test-alert [--root DIRECTORY] [--state-dir DIRECTORY] [--config-dir DIRECTORY]
   doctor [--expected-sha256 HEX]
   help [COMMAND] | --version
 Audit writes only requested reports and explicitly recorded history.
@@ -48,7 +56,10 @@ command_help() {
     esac
 }
 main() {
-    local command=${1:---help}
+    local command=${1:-}
+    if [[ -z $command ]]; then
+        if [[ -t 0 && -t 1 ]]; then command=interactive; else command=--help; fi
+    fi
     (( $# == 0 )) || shift
     local record=no audits=no selected=''
     local -A requested=()
@@ -85,7 +96,7 @@ main() {
                 if command -v "$tool" >/dev/null; then printf 'OPTIONAL available: %s (%s)\n' "$tool" "$feature"; else printf 'OPTIONAL missing: %s (%s)\n' "$tool" "$feature"; fi
             done
             (( missing == 0 )) || return 2
-            echo 'Checksum validates only the supplied entry point; signed releases and lockout-safe remediation are not yet available.'
+            echo 'Checksum validates the supplied entry point only; signed release verification and broad rollback coverage are not yet available.'
             return ;;
         list)
             local search='' level='' searchable summarize=no
@@ -137,6 +148,10 @@ main() {
         evidence) evidence_command "$@"; return ;;
         verify-evidence) verify_evidence_command "$@"; return ;;
         review) review_command "$@"; return ;;
+        remote) remote_command "$@"; return ;;
+        fleet) fleet_command "$@"; return ;;
+        vm-lab) vm_lab_command "$@"; return ;;
+        interactive) (( $# == 0 )) || die 'interactive takes no arguments'; interactive_command; return ;;
         compare) compare_command "$@"; return ;;
         report) report_command "$@"; return ;;
         events) events_command "$@"; return ;;
@@ -144,6 +159,7 @@ main() {
         watch) watch_command "$@"; return ;;
         baseline|drift) monitor_command "$command" "$@"; return ;;
         harden) harden_command "$@"; return ;;
+        ssh-guard) ssh_guard_command "$@"; return ;;
         undo|history)
             local wanted=--last
             if [[ $command == undo && $# -gt 0 && $1 != --state-dir ]]; then wanted=$1; shift; fi

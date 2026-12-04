@@ -31,6 +31,13 @@ Show proposed file diffs without changing settings or transaction state.
 Apply safe file changes. The initial ASLR drop-in is persistent configuration
 only; it does not change the running kernel. Live writes require root.
 .TP
+.B ssh-guard preview | apply | confirm | status
+Preview or apply a guarded SSH password-authentication change. Apply requires
+an installed package, a verified fresh key login, independent console recovery,
+and explicit --key-verified --console-ready. Confirm from a different SSH
+connection before the 120-second rollback deadline. Preserve SSH_CONNECTION
+through sudo. This workflow has focused Ubuntu 24.04 VM validation only.
+.TP
 .B undo TXN-ID | --last
 Restore original files, ownership and modes, refusing conflicting outside
 edits. Use --state-dir DIRECTORY for an alternative private store.
@@ -40,14 +47,43 @@ List local file transactions and their state.
 .TP
 .B doctor
 Check runtime utility availability.
+.TP
+.B interactive
+Open a numbered terminal menu for local and remote audits, HTML/JSON export,
+browser opening, supported file fixes, 1-10 machine collection, per-machine
+preview/apply/re-audit, monitoring, evidence, waivers and a disposable QEMU VM lab.
+.TP
+.B remote audit USER@HOST --output DIRECTORY
+Run a read-only audit over SSH, save private JSON locally and compare finding
+statuses with the prior run. SSH prompts for a password when needed. The host
+key must already be trusted. Use --port for a nonstandard SSH port.
+.TP
+.B remote sample | trial USER@HOST --output DIRECTORY
+Collect one read-only resource/login sample, or repeat samples every five
+minutes for one day. A trial requires key login or an SSH control socket.
+.TP
+.B remote rollback-test USER@HOST [--package REMOTE_DEB] [--seconds N]
+Open a real SSH terminal so sudo can prompt for its password, apply a guarded
+password-authentication change, withhold confirmation and verify automatic
+rollback. Requires a fresh key login and an independent console for that host.
+.TP
+.B fleet audit INVENTORY --output DIRECTORY [--parallel 1..10]
+Audit a LABEL USER@HOST inventory and write a JSON summary. Default sequential
+mode permits SSH password prompts. Parallel mode requires key login and runs
+up to ten hosts at once using SSH batch mode.
+.TP
+.B vm-lab start IMAGE [--count 1..10] [--memory-mb N] [--seed ISO]
+Start disposable QEMU guests in detached screen sessions. SSH forwards to
+127.0.0.1 ports 2300 through 2309. Use vm-lab status, console INDEX and
+stop INDEX to manage them. A prepared image and enough RAM are required.
 .SH EXIT STATUS
 Audit returns 0 when complete and any threshold is met, 1 when the score is
 below the threshold, and 2 for usage errors or unavailable evidence.
 Waived results are excluded from scoring. Unknown results earn no points.
 Mutation commands return 0 for completion and 2 for errors or conflicts.
 .SH SAFETY
-SSH and firewall automatic changes are unavailable pending lockout-safe VM
-validation. Keep independent backups. State and configuration stores must be
+Firewall automatic changes are unavailable. Guarded SSH change requires
+console recovery and broader VM validation. State and configuration stores must be
 private and must not contain symlinks. Undo will not overwrite outside edits.
 .SH MONITORING AND EVIDENCE
 .TP
@@ -59,7 +95,7 @@ requires --replace. --root and --state-dir support isolated filesystem tests.
 Compare current file hashes/metadata with the selected baseline. Returns 1
 when drift is detected and 2 when evidence is unavailable.
 .TP
-.B watch once | test-alert
+.B watch once | sample | test-alert
 Run one drift and disk/inode pass, or explicitly send a configured test alert.
 Alerts are disabled unless a private alerts.conf enables them. Optional curl
 or a compatible mail command is required only for delivery.
@@ -83,7 +119,8 @@ audit commonly returns 2 until those controls are verified or waived.
 The file journal flushes critical files/directories but real power-cut recovery is unvalidated.
 It supports one write per target per transaction and does not prove complete
 ACL/xattr restoration. Keep independent backups. The packaged monitoring
-units are disabled and have not yet passed booted systemd VM integration.
+units are disabled by default. Focused booted Ubuntu 24.04 VM tests passed;
+the full 24-hour trial and broader distribution matrix remain open.
 .SH FILES
 /etc/sentrybash/alerts.conf
 .br

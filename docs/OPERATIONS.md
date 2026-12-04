@@ -16,7 +16,7 @@ Use explicit per-user directories for local experimentation. Audit never creates
 
 ## Transactions
 
-File content replacement and permission restriction are supported in this release. Fourteen permission fixes preserve the file bytes and remove mode bits beyond the selected check limit. The ASLR fix writes `/etc/sysctl.d/60-sentrybash-aslr.conf` if the live/offline ASLR check fails. It never runs sysctl, reloads SSH, changes a firewall or deletes user data. The drop-in may be overridden by later distribution configuration; review effective configuration when activating it. If the running value already passes or cannot be read, the fix is skipped.
+File content replacement and permission restriction are supported in this release. Fourteen permission fixes preserve the file bytes and remove mode bits beyond the selected check limit. The ASLR fix writes `/etc/sysctl.d/60-sentrybash-aslr.conf` if the live/offline ASLR check fails. The ordinary `harden` command never runs sysctl, reloads SSH, changes a firewall or deletes user data. The separate `ssh-guard` workflow can reload SSH after explicit VM recovery and key-login checks. The ASLR drop-in may be overridden by later distribution configuration; review effective configuration when activating it. If the running value already passes or cannot be read, the fix is skipped.
 
 Each transaction contains its selected root, state, entries, original backups, staged content and before/after SHA-256 + UID/GID/mode fingerprints. Before applying it checks that the target still matches the preview. Existing files use atomic replacement in the destination directory. One write per target per transaction is supported; duplicates are rejected. The implementation attempts rollback on ordinary errors, SIGINT, SIGTERM and normal exit without commit. SIGKILL cannot run a trap, so recover explicitly with undo.
 
@@ -34,7 +34,7 @@ Critical state writes flush their files and parent directories through stock `sy
 
 ## Baselines and drift
 
-`baseline create` hashes fixed account/configuration paths and immediate files in sudoers.d, sshd_config.d, cron.d and sysctl.d. It also includes root authorized_keys and direct `/home/*/.ssh/authorized_keys` files where accessible. It does not scan all disks or users with nonstandard home directories. It currently omits listeners, enabled services, runtime firewall rules, timers, all SUID files and full log history.
+`baseline create` hashes fixed account/configuration paths and immediate files in sudoers.d, sshd_config.d, cron.d and sysctl.d. It also includes root authorized_keys and direct `/home/*/.ssh/authorized_keys` files where accessible. Supported live `/etc` links record their link target and target fingerprint; offline links that could escape a mounted image are rejected. Active auth.log, syslog and kern.log track ownership/mode so routine writes do not alert. Rotated log files retain content hashes. It does not scan all disks or users with nonstandard home directories. It currently omits listeners, enabled services, runtime firewall rules, timers, all SUID files and full log history.
 
 Inventory failures prevent baseline replacement and drift conclusions. Manifests and their root are stored together in a generation directory, activated through an atomic pointer. Replacement requires `--replace`. Drift reads snapshots and produces path-only summaries. Offline symlinks escaping the supplied root are rejected. For full coverage, use root and review the inventory against the machine's role.
 
@@ -56,7 +56,7 @@ Supported channels: `webhook`, `slack`, `discord`, `telegram`, `email`. Slack/we
 
 HTTPS delivery is bounded to 10 seconds with a 5-second connection timeout; redirects are rejected. Credentials are kept out of process arguments and diagnostics. Alert payloads contain summary messages rather than account hashes, keys or file contents. Duplicate channel/severity/message combinations are suppressed for the interval. Severity filtering also applies to test alerts. Successful transport status is not proof a human received the message. Email delivery semantics depend on the installed mail implementation.
 
-`sentrybash watch test-alert` sends a real configured test message: invoke it only after reviewing the destination. `watch once` sends an alert on drift/disk/inode threshold breaches only when enabled. It does not perform auto-bans, CPU/memory anomaly attribution, SSH event processing, a digest or a heartbeat yet.
+`sentrybash watch test-alert` sends a real configured test message: invoke it only after reviewing the destination. `watch once` sends an alert on drift, resource and failed-SSH-login anomalies when enabled. `watch sample` is read-only and makes no state writes or notifications. The monitor does not perform auto-bans, top-process attribution, rich authentication-event analysis or a heartbeat.
 
 ## Scheduled monitoring
 
@@ -71,7 +71,7 @@ systemctl status sentrybash-watch.timer
 journalctl -u sentrybash-watch.service
 ```
 
-Disable with `sudo systemctl disable --now sentrybash-watch.timer`. The unit needs root filesystem read access and a private writable state directory. Static verification and an offline sandbox assessment have run in an Ubuntu 24.04 container (exposure score 3.7 for that environment). It has not yet passed a booted systemd VM integration test; test on a disposable VM before enabling it on a real server.
+Disable with `sudo systemctl disable --now sentrybash-watch.timer`. The unit needs root filesystem read access and a private writable state directory. A booted Ubuntu 24.04 disposable VM passed baseline creation, timer/service operation and `systemd-analyze security` (exposure score 3.7). Other distributions and sustained operation still need validation.
 
 ## Event verification
 
@@ -97,4 +97,10 @@ Evidence coverage counts selected, unwaived controls with a PASS or FAIL result.
 
 `watch once` samples the root filesystem's disk and inode use, available memory, and one second of CPU use. It reads failed SSH authentication messages from the last five minutes of the systemd journal. If the journal cannot be queried, it reads recent `/var/log/auth.log` lines. A burst of five failures triggers a high severity observation. The 24 hour `digest` summarizes successful monitor runs and anomalous runs. The packaged five minute watch and daily digest timers are installed disabled. Enable them deliberately after creating a baseline and reviewing the unit files.
 
-A one second sample can miss a shorter CPU spike. The journal and auth.log fallback cover the system's SSH logs, subject to the permissions of the monitor account. The 24 hour effectiveness and CPU overhead acceptance run from the proposal still requires a booted test VM and measured injected events.
+A one second sample can miss a shorter CPU spike. The journal and auth.log fallback cover the system's SSH logs, subject to the permissions of the monitor account. The optional installed `monitor-trial.sh` records injected-event timestamps and reports five-minute detection and systemd CPU accounting from the watch service. One event of each type passed on a disposable VM; the full 24-hour, ten-event-per-type acceptance run remains open.
+
+## Guarded SSH password-authentication change
+
+`ssh-guard` is separate from ordinary `harden`. It requires the installed package, root, a live SSH session with `SSH_CONNECTION` preserved through sudo, an existing authorized key for the invoking account, and explicit `--key-verified --console-ready` assertions. It stages a transaction, arms a persistent deadline timer and a boot recovery service before writing `/etc/ssh/sshd_config.d/00-sentrybash-password-auth.conf`, validates `sshd -t` and the effective policy for the current connection, then reloads SSH. It never changes firewall rules.
+
+The default deadline is 120 seconds. `ssh-guard confirm` accepts only the same sudo account from a different SSH connection before expiry. A timer expiry or reboot restores the original file and reloads SSH; `undo` also reloads when reverting a confirmed SSH transaction. A rollback conflict leaves the marker for operator recovery rather than overwriting an outside edit. Test on a disposable VM with an independent console first. See [VM gates](VM-GATES.md) for the remaining release matrix.

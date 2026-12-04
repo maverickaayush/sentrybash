@@ -1,6 +1,21 @@
 # shellcheck shell=bash
 # Bounded critical-file inventory. File contents and account/key data never leave
 # the host. Missing files are recorded; failed reads abort instead of implying deletion.
+snapshot_signature() {
+    local path=$1 resolved link target_signature relative=${1#"${SB_ROOT%/}"}
+    case $relative in
+        /var/log/auth.log|/var/log/syslog|/var/log/kern.log)
+            if [[ -f $path && ! -L $path ]]; then stat -c 'META:%u:%g:%a' -- "$path"; return; fi ;;
+    esac
+    if [[ ! -L $path ]]; then file_signature "$path"; return; fi
+    # The live distro can use links inside /etc; offline links may escape a mounted image.
+    [[ $SB_ROOT == / ]] || return 1
+    resolved=$(realpath -e -- "$path") || return 1
+    [[ $resolved == /etc/* || $resolved == /var/log/* ]] || return 1
+    link=$(readlink -- "$path") || return 1
+    target_signature=$(file_signature "$resolved") || return 1
+    printf 'LINK:%s:%s' "$(printf '%s' "$link" | base64 -w0)" "$target_signature"
+}
 snapshot_collect() {
     local path resolved signature item relative output encoded
     local -a paths=(/etc/passwd /etc/group /etc/shadow /etc/gshadow /etc/sudoers /etc/ssh/sshd_config /etc/crontab /etc/systemd/journald.conf /etc/systemd/timesyncd.conf /etc/apt/apt.conf.d/20auto-upgrades)
@@ -41,7 +56,7 @@ snapshot_collect() {
     fi
     for path in "${paths[@]}"; do
         target_file "$path" || die "Snapshot path escapes root: $path"
-        signature=$(file_signature "$TARGET") || die "Snapshot evidence unavailable: $path"
+        signature=$(snapshot_signature "$TARGET") || die "Snapshot evidence unavailable: $path"
         encoded=$(printf '%s' "$path" | base64 -w0)
         printf 'file\t%s\t%s\n' "$encoded" "$signature"
     done
@@ -84,7 +99,10 @@ drift_collect() {
     snapshot=$(snapshot_render) || die 'Drift collection unavailable; baseline preserved'
     declare -A before=() after=()
     while IFS=$'\t' read -r kind encoded signature extra; do
-        [[ $kind == file && $encoded =~ ^[A-Za-z0-9+/=]+$ && ( $signature == ABSENT || $signature =~ ^[a-f0-9]{64}:[0-9]+:[0-9]+:[0-7]+$ ) && -z $extra ]] || die 'Malformed baseline manifest'
+        [[ $kind == file && $encoded =~ ^[A-Za-z0-9+/=]+$ &&
+           ( $signature == ABSENT || $signature =~ ^META:[0-9]+:[0-9]+:[0-7]+$ ||
+             $signature =~ ^[a-f0-9]{64}:[0-9]+:[0-9]+:[0-7]+$ ||
+             $signature =~ ^LINK:[A-Za-z0-9+/=]+:[a-f0-9]{64}:[0-9]+:[0-9]+:[0-7]+$ ) && -z $extra ]] || die 'Malformed baseline manifest'
         before[$encoded]=$signature
     done < "$BASELINE_DIR/manifest.tsv"
     while IFS=$'\t' read -r kind encoded signature; do

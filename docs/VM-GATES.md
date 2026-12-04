@@ -1,6 +1,8 @@
 # VM safety gates before lockout-prone remediation
 
-These gates are outstanding. No SSH/firewall apply or confirm command is implemented or advertised as safe in 0.2.0.
+Development release 0.8.0 implements one guarded SSH change: disabling password authentication through a drop-in. The initial Ubuntu 24.04 disposable VM proof passed timed rollback, fresh key login, same-session rejection, new-session confirmation, confirmed undo with reload, and reboot recovery. The full gate list below is still required before treating the feature as production-safe. No firewall mutation is implemented.
+
+The disposable VM used an official Ubuntu 24.04 cloud image, a separate QEMU serial console, an overlay disk and SSH forwarded to a local port. Its image checksum and SSH host fingerprint were verified. The exact commands and outcomes are in [the VM validation log](validation/ubuntu24-vm-0.8.log). The physical SSH host was audited read-only; its SSH/firewall configuration was not changed.
 
 Use disposable supported Debian/Ubuntu VMs with console access, snapshots and an independent SSH client. Each gate needs a reproducible test log, configuration evidence and a reviewed failure outcome. Containers and mocked commands cannot establish reconnect safety.
 
